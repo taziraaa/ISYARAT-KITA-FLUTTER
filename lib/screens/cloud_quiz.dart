@@ -127,11 +127,13 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
         _selesai = true;
       });
     } catch (e) {
+      debugPrint('Simpan nilai error: $e');
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal menyimpan nilai: $e'),
+        const SnackBar(
+          content: Text(
+              'Gagal menyimpan nilai. Periksa koneksi dan coba lagi.'),
         ),
       );
     } finally {

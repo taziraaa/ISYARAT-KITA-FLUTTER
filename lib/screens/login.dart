@@ -65,11 +65,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
       debugPrint('Firebase login error: ${e.code}');
     } catch (e) {
+      debugPrint('Login error: $e');
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Terjadi kesalahan: $e'),
+        const SnackBar(
+          content: Text(
+              'Terjadi kesalahan. Periksa koneksi internet dan coba lagi.'),
         ),
       );
     } finally {

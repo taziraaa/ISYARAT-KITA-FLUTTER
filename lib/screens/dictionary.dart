@@ -243,6 +243,7 @@ class _LetterTile extends StatelessWidget {
                       else if (path != null && !isVideo)
                         Image.asset(
                           path,
+                          semanticLabel: 'Gambar isyarat BISINDO',
                           fit: BoxFit.contain,
                           errorBuilder: (_, __, ___) =>
                               _letterFallback(),

@@ -65,11 +65,17 @@ class BackHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
         child: Row(
           children: [
-            InkResponse(
-              onTap: () => Navigator.of(context).maybePop(),
-              radius: 24,
-              child:
-                  const Icon(Icons.arrow_back, size: 24, color: AppColors.ink),
+            Semantics(
+              button: true,
+              label: 'Kembali',
+              child: InkResponse(
+                onTap: () => Navigator.of(context).maybePop(),
+                radius: 24,
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Icon(Icons.arrow_back, size: 24, color: AppColors.ink),
+                ),
+              ),
             ),
             const SizedBox(width: 28),
             Expanded(child: Text(title, style: AppText.appBar())),
@@ -421,12 +427,16 @@ class AppBottomNav extends StatelessWidget {
                 final sel = i == index;
                 final (icon, label) = _items[i];
                 return Expanded(
-                  child: InkWell(
-                    onTap: () => onTap(i),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
+                  child: Semantics(
+                    button: true,
+                    selected: sel,
+                    label: label,
+                    child: InkWell(
+                      onTap: () => onTap(i),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
                           width: 58,
                           height: 32,
                           decoration: BoxDecoration(
@@ -446,7 +456,8 @@ class AppBottomNav extends StatelessWidget {
                                 color: sel
                                     ? AppColors.primary
                                     : AppColors.navIcon)),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -455,6 +466,7 @@ class AppBottomNav extends StatelessWidget {
           ),
         ),
       );
+      
 }
 
 // ───────────────────────── Misc ─────────────────────────

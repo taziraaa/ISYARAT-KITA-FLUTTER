@@ -2,10 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../data.dart';
 
-// Akun admin demo (ganti dengan autentikasi sungguhan nanti).
-const adminEmail = 'admin@isyaratkita.id';
-const adminPassword = 'admin123';
-
 class SignAsset {
   String key; // huruf (A) atau kata (Apel)
   String? path; // asset bawaan aplikasi
