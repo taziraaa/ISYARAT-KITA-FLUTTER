@@ -2,14 +2,19 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class ProgressService {
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  ProgressService({FirebaseFirestore? db, FirebaseAuth? auth})
+      : _db = db ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
+
+  final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
 
   Future<void> simpanNilai({
     required String modulId,
     required int nilai,
     required int jumlahSoal,
   }) async {
-    final user = FirebaseAuth.instance.currentUser;
+      final user = _auth.currentUser;
 
     if (user == null) {
       throw Exception('Pengguna belum login.');

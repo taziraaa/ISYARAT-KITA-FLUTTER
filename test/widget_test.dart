@@ -1,20 +1,25 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isyarat_kita/main.dart';
+import 'package:isyarat_kita/widgets.dart';
 
 void main() {
-  testWidgets(
-    'Aplikasi ISYARATKITA dapat ditampilkan',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(const IsyaratKitaApp());
+  testWidgets('AppBottomNav memanggil onTap dengan indeks tab yang benar',
+      (WidgetTester tester) async {
+    int? tapped;
 
-      expect(find.byType(IsyaratKitaApp), findsOneWidget);
-    },
-  );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          bottomNavigationBar:
+              AppBottomNav(index: 0, onTap: (i) => tapped = i),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Kamus'));
+    expect(tapped, 2);
+
+    await tester.tap(find.text('Profile'));
+    expect(tapped, 3);
+  });
 }

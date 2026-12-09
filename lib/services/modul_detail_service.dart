@@ -4,8 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../admin/admin_data.dart';
 
 class ModulDetailService {
-  final FirebaseFirestore _db =
-      FirebaseFirestore.instance;
+  ModulDetailService({FirebaseFirestore? db})
+      : _db = db ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
 
   // Mengambil detail materi dan kuis dari Firestore
   Future<Modul> ambilModul(String modulId) async {
