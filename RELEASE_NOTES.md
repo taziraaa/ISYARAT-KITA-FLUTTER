@@ -1,27 +1,26 @@
-# IsyaratKita – Release Notes
+# IsyaratKita — Catatan Rilis (draf)
 
-## v1.0.0-rc1 (RELEASE CANDIDATE 1)
-Tanggal: ISI_TANGGAL
+Versi proyek: `1.0.0+2`
+Status: revisi sumber kode; belum dinyatakan sebagai Release Candidate.
 
-### Fitur
-- Login Firebase Auth dengan peran user dan admin
-- Modul belajar BISINDO (materi dan kuis) dari Cloud Firestore
-- Kamus visual isyarat (gambar dan video)
-- Progres belajar dan nilai kuis tersimpan per akun
-- Dashboard admin untuk mengelola modul
+## Perubahan dalam revisi ini
 
-### Perbaikan Phase 4
-- Automated test: unit, widget, dan integration test
-- Service dibuat dapat diuji (dependency injection)
-- Kredensial admin hardcoded dihapus
-- Pesan error aman untuk pengguna
-- Perbaikan accessibility (label pembaca layar, area sentuh)
-- Izin INTERNET ditambahkan untuk build release
-- Signing release dengan keystore tim
+- Tab Modul user membaca daftar modul langsung dari Cloud Firestore; pintasan "Lihat Modul Online" dihapus.
+- Navigasi admin diringkas menjadi Dashboard, Asset, dan Modul; pintasan Kelola Modul yang duplikat dan fitur Donasi di antarmuka admin dihapus.
+- Disiapkan konten awal lima modul. Setiap modul memiliki tiga materi pengantar dan lima soal pilihan ganda yang dapat dimasukkan ke Firestore melalui menu admin.
+- Sampul modul dan ilustrasi materi dapat menggunakan aset bawaan aplikasi.
+- Logo aplikasi, palet warna, ilustrasi modul, dan banner Kamus diperbarui.
+- Animasi transisi ditambahkan pada kartu modul, pilihan huruf Kamus, dan opsi jawaban kuis.
+- Konfigurasi Android diselaraskan ke compileSdk/targetSdk 36 serta AGP 9.3.1, Gradle 9.5.0, Kotlin Gradle Plugin 2.4.20.
 
-### Informasi build
-- Ukuran APK: ISI_SETELAH_BUILD
-- Target SDK: ISI_SETELAH_BUILD
+## Sebelum rilis
 
-### Known issues
-- ISI_JIKA_ADA
+Tanggal build: belum dilakukan.
+Ukuran APK/AAB: belum tersedia.
+Hasil `flutter analyze`: belum dijalankan pada perangkat pengembang.
+Hasil `flutter test`: belum dijalankan pada perangkat pengembang.
+Uji manual di HP: perlu dilakukan setelah konten Firestore disiapkan.
+
+## Catatan
+
+Konten materi awal merupakan pengantar dan etika komunikasi, bukan panduan bentuk gerakan BISINDO. Validasi kosakata dan demonstrasi gerakan bersama pengajar atau komunitas Tuli sebelum materi dipakai sebagai bahan ajar final. Aset custom yang ditambahkan lewat tab Kelola Asset masih bersifat sementara dalam memori sesi; belum diunggah secara persisten ke Firebase Storage.

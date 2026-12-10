@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../admin/admin_data.dart';
@@ -8,6 +7,18 @@ class ModulDetailService {
       : _db = db ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _db;
+
+  int _orderOf(Map<String, dynamic> data, String id) {
+    final order = data['order'];
+
+    if (order is num) {
+      return order.toInt();
+    }
+
+    final nomor = id.split('-').last;
+
+    return int.tryParse(nomor) ?? 9999;
+  }
 
   // Mengambil detail materi dan kuis dari Firestore
   Future<Modul> ambilModul(String modulId) async {
@@ -23,30 +34,34 @@ class ModulDetailService {
 
     final modul = Modul(
       data['title']?.toString() ?? '',
+      coverAsset: data['coverAsset']?.toString(),
     );
 
-    final materiSnapshot = await modulRef
-        .collection('materi')
-        .orderBy('order')
-        .get();
+    final materiSnapshot = await modulRef.collection('materi').get();
+    final materiDocs = [...materiSnapshot.docs]
+      ..sort((a, b) => _orderOf(a.data(), a.id).compareTo(
+            _orderOf(b.data(), b.id),
+          ));
 
-    for (final doc in materiSnapshot.docs) {
+    for (final doc in materiDocs) {
       final item = doc.data();
 
       modul.materi.add(
         Materi(
           item['title']?.toString() ?? '',
           item['body']?.toString() ?? '',
+          assetPath: item['assetPath']?.toString(),
         ),
       );
     }
 
-    final soalSnapshot = await modulRef
-        .collection('soal')
-        .orderBy('order')
-        .get();
+    final soalSnapshot = await modulRef.collection('soal').get();
+    final soalDocs = [...soalSnapshot.docs]
+      ..sort((a, b) => _orderOf(a.data(), a.id).compareTo(
+            _orderOf(b.data(), b.id),
+          ));
 
-    for (final doc in soalSnapshot.docs) {
+    for (final doc in soalDocs) {
       final item = doc.data();
 
       final pilihan = List<String>.from(
@@ -57,8 +72,7 @@ class ModulDetailService {
         Question(
           item['text']?.toString() ?? '',
           [
-            for (final jawaban in pilihan)
-              Option(jawaban),
+            for (final jawaban in pilihan) Option(jawaban),
           ],
           correct: (item['correct'] as num?)?.toInt() ?? 0,
         ),
@@ -99,9 +113,7 @@ class ModulDetailService {
           q.correct < 0 ||
           q.correct >= q.options.length ||
           q.options.any(
-            (o) =>
-                o.text.trim().isEmpty ||
-                o.text.length > 500,
+            (o) => o.text.trim().isEmpty || o.text.length > 500,
           )) {
         throw Exception(
           'Setiap soal harus memiliki pertanyaan, '
@@ -116,9 +128,7 @@ class ModulDetailService {
           (m) => m.images.isNotEmpty || m.videos.isNotEmpty,
         ) ||
         modul.quiz.any(
-          (q) =>
-              q.image != null ||
-              q.options.any((o) => o.image != null),
+          (q) => q.image != null || q.options.any((o) => o.image != null),
         )) {
       throw Exception(
         'Penyimpanan gambar/video belum didukung. '
@@ -126,8 +136,7 @@ class ModulDetailService {
       );
     }
 
-    final modulRef =
-        _db.collection('moduls').doc(modulId);
+    final modulRef = _db.collection('moduls').doc(modulId);
 
     final materiRef = modulRef.collection('materi');
     final soalRef = modulRef.collection('soal');
@@ -153,6 +162,10 @@ class ModulDetailService {
     // Hanya ubah title, jangan menimpa createdAt
     batch.update(modulRef, {
       'title': judul,
+      'coverAsset':
+          (modul.coverAsset == null || modul.coverAsset!.trim().isEmpty)
+              ? FieldValue.delete()
+              : modul.coverAsset!.trim(),
     });
 
     // Hapus subdokumen lama
@@ -168,22 +181,24 @@ class ModulDetailService {
     for (var i = 0; i < modul.materi.length; i++) {
       final m = modul.materi[i];
 
-      final id =
-          'materi-${(i + 1).toString().padLeft(2, '0')}';
+      final id = 'materi-${(i + 1).toString().padLeft(2, '0')}';
 
-      batch.set(materiRef.doc(id), {
+      final materiData = <String, dynamic>{
         'title': m.title.trim(),
         'body': m.body.trim(),
         'order': i + 1,
-      });
+      };
+      if (m.assetPath != null && m.assetPath!.trim().isNotEmpty) {
+        materiData['assetPath'] = m.assetPath!.trim();
+      }
+      batch.set(materiRef.doc(id), materiData);
     }
 
     // Simpan soal sesuai urutan
     for (var i = 0; i < modul.quiz.length; i++) {
       final q = modul.quiz[i];
 
-      final id =
-          'soal-${(i + 1).toString().padLeft(2, '0')}';
+      final id = 'soal-${(i + 1).toString().padLeft(2, '0')}';
 
       batch.set(soalRef.doc(id), {
         'text': q.text.trim(),

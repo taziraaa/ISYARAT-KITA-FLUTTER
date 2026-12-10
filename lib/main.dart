@@ -1,6 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'cloud_auth_gate.dart';
 import 'data.dart';
@@ -29,6 +29,7 @@ Future<void> main() async {
 
   runApp(const IsyaratKitaApp());
 }
+
 class IsyaratKitaApp extends StatefulWidget {
   const IsyaratKitaApp({super.key});
 

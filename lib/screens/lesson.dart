@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'cloud_quiz.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -64,12 +64,10 @@ class LessonScreen extends StatelessWidget {
                   final judul = modulData['title']?.toString() ?? 'Modul';
 
                   final deskripsi = modulData['description']?.toString() ?? '';
+                  final coverAsset = modulData['coverAsset']?.toString();
 
                   return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: modulRef
-                        .collection('materi')
-                        .orderBy('order')
-                        .snapshots(),
+                    stream: modulRef.collection('materi').snapshots(),
                     builder: (context, materiSnapshot) {
                       if (materiSnapshot.hasError) {
                         return Center(
@@ -86,7 +84,21 @@ class LessonScreen extends StatelessWidget {
                         );
                       }
 
-                      final daftarMateri = materiSnapshot.data!.docs;
+                      final daftarMateri = [...materiSnapshot.data!.docs]
+                        ..sort((a, b) {
+                          int orderOf(
+                              QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+                            final order = doc.data()['order'];
+                            if (order is num) return order.toInt();
+                            final match = RegExp(r'(?:materi-)?(\d+)$')
+                                .firstMatch(doc.id);
+                            return match == null
+                                ? 9999
+                                : int.parse(match.group(1)!);
+                          }
+
+                          return orderOf(a).compareTo(orderOf(b));
+                        });
 
                       return PageBody(
                         padding: const EdgeInsets.fromLTRB(
@@ -120,11 +132,22 @@ class LessonScreen extends StatelessWidget {
 
                           Text(
                             deskripsi,
-                            style: AppText.bodyText(
-                              size: 15,
-                            ),
+                            style: AppText.bodyText(size: 15),
                           ),
-
+                          if (coverAsset != null && coverAsset.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Image.asset(
+                                coverAsset,
+                                width: double.infinity,
+                                height: 190,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 20),
 
                           OutlinedCard(
@@ -169,6 +192,9 @@ class LessonScreen extends StatelessWidget {
                               body:
                                   daftarMateri[i].data()['body']?.toString() ??
                                       '',
+                              assetPath: daftarMateri[i]
+                                  .data()['assetPath']
+                                  ?.toString(),
                             ),
 
                           const SizedBox(height: 20),
@@ -182,8 +208,7 @@ class LessonScreen extends StatelessWidget {
 
                           const SizedBox(height: 20),
 
-                          // Tombol kuis akan dihubungkan
-                          // pada tahap berikutnya.
+                          // Kuis mengambil soal dari subkoleksi Firestore modul ini.
                           PrimaryButton(
                             'Kuis Pembelajaran',
                             trailing: Icons.arrow_forward,
@@ -216,11 +241,13 @@ class _MateriSection extends StatelessWidget {
   final int number;
   final String title;
   final String body;
+  final String? assetPath;
 
   const _MateriSection({
     required this.number,
     required this.title,
     required this.body,
+    this.assetPath,
   });
 
   @override
@@ -247,6 +274,20 @@ class _MateriSection extends StatelessWidget {
                 weight: FontWeight.w700,
               ),
             ),
+            if (assetPath != null && assetPath!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  assetPath!,
+                  width: double.infinity,
+                  height: 150,
+                  fit: BoxFit.cover,
+                  semanticLabel: 'Ilustrasi $title',
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Text(
               body,

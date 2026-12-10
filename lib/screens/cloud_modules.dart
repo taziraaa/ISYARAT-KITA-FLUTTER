@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../admin/admin_screens.dart';
 import '../services/migrasi_modul_service.dart';
@@ -170,18 +170,18 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
     }
   }
 
-  // MIGRASI LIMA MODUL LAMA
+  // SIAPKAN LIMA MODUL BAWAAN DAN KONTEN AWAL
   Future<void> migrasiModulLama() async {
     if (!widget.isAdmin || sedangMigrasi) return;
 
     final konfirmasi = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Migrasi Modul Lama'),
+        title: const Text('Siapkan Konten Modul Awal'),
         content: const Text(
-          'Tambahkan lima modul bawaan IsyaratKita '
-          'ke Cloud Firestore tanpa menimpa data '
-          'modul yang sudah ada?',
+          'Siapkan lima modul awal beserta materi dan kuis pengantar. '
+          'Data materi atau kuis yang sudah ada tidak akan ditimpa. '
+          'Ilustrasi yang digunakan merupakan aset bawaan aplikasi.',
         ),
         actions: [
           TextButton(
@@ -190,7 +190,7 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Mulai Migrasi'),
+            child: const Text('Siapkan Konten'),
           ),
         ],
       ),
@@ -203,14 +203,16 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
     });
 
     try {
-      final jumlah = await MigrasiModulService().migrasiModulBawaan();
+      final hasil = await MigrasiModulService().migrasiModulBawaan();
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Migrasi selesai. $jumlah modul ditambahkan.',
+            'Selesai: ${hasil.modulBaru} modul baru, '
+            '${hasil.materiBaru} materi, ${hasil.soalBaru} soal ditambahkan. '
+            'Konten lama tetap dipertahankan.',
           ),
         ),
       );
@@ -231,13 +233,13 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
     }
   }
 
-  // TAMPILAN HALAMAN MODUL ONLINE
+  // HALAMAN PENGELOLAAN MODUL ADMIN
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.isAdmin ? 'Kelola Modul Online' : 'Modul Online',
+        title: const Text(
+          'Kelola Modul',
         ),
       ),
       floatingActionButton: widget.isAdmin
@@ -258,7 +260,9 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
                   Icons.cloud_upload_outlined,
                 ),
                 label: Text(
-                  sedangMigrasi ? 'Sedang migrasi...' : 'Migrasi 5 Modul Lama',
+                  sedangMigrasi
+                      ? 'Menyiapkan konten...'
+                      : 'Siapkan 5 Modul Bawaan',
                 ),
               ),
             ),
@@ -286,7 +290,7 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
 
                 if (documents.isEmpty) {
                   return const Center(
-                    child: Text('Belum ada modul online.'),
+                    child: Text('Belum ada modul.'),
                   );
                 }
 
@@ -315,15 +319,14 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
                             ? PopupMenuButton<String>(
                                 onSelected: (value) {
                                   if (value == 'content') {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => ModulEditor(
-                                        modulId: document.id,
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => ModulEditor(
+                                          modulId: document.id,
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                }
-                                  if (value == 'edit') {
+                                    );
+                                  } else if (value == 'edit') {
                                     bukaForm(
                                       id: document.id,
                                       titleAwal: title,
@@ -333,20 +336,20 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
                                     hapusModul(document.id);
                                   }
                                 },
-                               itemBuilder: (context) => const [
-                                PopupMenuItem(
-                                  value: 'edit',
-                                  child: Text('Edit Judul & Deskripsi'),
-                                ),
-                                PopupMenuItem(
-                                  value: 'content',
-                                  child: Text('Edit Materi & Kuis'),
-                                ),
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text('Hapus Modul'),
-                                ),
-                              ],
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Text('Edit Judul & Deskripsi'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'content',
+                                    child: Text('Edit Materi & Kuis'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Text('Hapus Modul'),
+                                  ),
+                                ],
                               )
                             : null,
                       ),

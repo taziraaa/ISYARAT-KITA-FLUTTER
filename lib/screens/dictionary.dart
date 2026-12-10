@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data.dart';
 import '../theme.dart';
@@ -45,7 +45,23 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         const SizedBox(height: 4),
         Text('Temukan kosakata, pahami isyaratnya.',
             style: AppText.bodyText(size: 15)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Image.asset(
+            'assets/modules/kamus_abjad.png',
+            width: double.infinity,
+            height: 116,
+            fit: BoxFit.cover,
+            semanticLabel: 'Ilustrasi indeks abjad A sampai Z',
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Pilih huruf A–Z untuk melihat aset visual yang tersedia.',
+          style: AppText.caption(),
+        ),
+        const SizedBox(height: 16),
         _SearchField(
           controller: _controller,
           onChanged: (_) => setState(() {}),
@@ -76,7 +92,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(searching ? 'Hasil untuk “$_query”' : 'Kosakata huruf $_letter',
+            Text(
+                searching ? 'Hasil untuk “$_query”' : 'Kosakata huruf $_letter',
                 style: AppText.section()),
             Text('${results.length} kata', style: AppText.caption()),
           ],
@@ -175,14 +192,14 @@ class _SearchField extends StatelessWidget {
           if (hasText)
             InkResponse(
               onTap: onClear,
-              child: const Icon(Icons.close, size: 24, color: AppColors.primary),
+              child:
+                  const Icon(Icons.close, size: 24, color: AppColors.primary),
             ),
         ],
       ),
     );
   }
 }
-
 
 class _LetterTile extends StatelessWidget {
   final String letter;
@@ -216,14 +233,14 @@ class _LetterTile extends StatelessWidget {
         return InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
             decoration: BoxDecoration(
               color: selected ? AppColors.primary : Colors.white,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: selected
-                    ? AppColors.primary
-                    : AppColors.border,
+                color: selected ? AppColors.primary : AppColors.border,
               ),
             ),
             clipBehavior: Clip.antiAlias,
@@ -237,16 +254,14 @@ class _LetterTile extends StatelessWidget {
                         Image.memory(
                           bytes,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) =>
-                              _letterFallback(),
+                          errorBuilder: (_, __, ___) => _letterFallback(),
                         )
                       else if (path != null && !isVideo)
                         Image.asset(
                           path,
                           semanticLabel: 'Gambar isyarat BISINDO',
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) =>
-                              _letterFallback(),
+                          errorBuilder: (_, __, ___) => _letterFallback(),
                         )
                       else
                         _letterFallback(),
@@ -295,7 +310,6 @@ class _LetterTile extends StatelessWidget {
     );
   }
 }
-
 
 class _WordTile extends StatelessWidget {
   final Word word;
@@ -363,10 +377,8 @@ class WordDetailScreen extends StatelessWidget {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: PillChip(
-                        '${word.category.toUpperCase()} • EJAAN',
-                        size: 11,
-                        upper: true),
+                    child: PillChip('${word.category.toUpperCase()} • EJAAN',
+                        size: 11, upper: true),
                   ),
                   const SizedBox(height: 14),
                   Text(word.word.toUpperCase(),
@@ -416,8 +428,6 @@ class WordDetailScreen extends StatelessWidget {
   }
 }
 
-
-
 class _LetterCard extends StatelessWidget {
   final String letter;
 
@@ -464,8 +474,7 @@ class _LetterCard extends StatelessWidget {
                           path,
                           fit: BoxFit.contain,
                           width: double.infinity,
-                          errorBuilder: (_, __, ___) =>
-                              _fallbackLetter(),
+                          errorBuilder: (_, __, ___) => _fallbackLetter(),
                         )
                       : (spellAssets[letter] != null
                           ? SignImage(
@@ -524,4 +533,3 @@ class _LetterCard extends StatelessWidget {
     );
   }
 }
-

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'theme.dart';
@@ -22,8 +22,19 @@ class LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.24),
-        child: Image.asset('assets/Logo/logo_mark.png',
-            width: size, height: size, fit: BoxFit.cover),
+        child: Container(
+          width: size,
+          height: size,
+          padding: EdgeInsets.all(size * 0.08),
+          color: AppColors.tint,
+          child: Image.asset(
+            'assets/Logo/logo_mark.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            semanticLabel: 'Logo IsyaratKita',
+          ),
+        ),
       );
 }
 
@@ -437,25 +448,27 @@ class AppBottomNav extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
-                          width: 58,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: sel ? AppColors.tint : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(icon,
-                              size: 24,
-                              color:
-                                  sel ? AppColors.primary : AppColors.navIcon),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(label,
-                            style: AppText.base(
-                                size: 12,
-                                weight: sel ? FontWeight.w700 : FontWeight.w500,
+                            width: 58,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: sel ? AppColors.tint : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(icon,
+                                size: 24,
                                 color: sel
                                     ? AppColors.primary
-                                    : AppColors.navIcon)),
+                                    : AppColors.navIcon),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(label,
+                              style: AppText.base(
+                                  size: 12,
+                                  weight:
+                                      sel ? FontWeight.w700 : FontWeight.w500,
+                                  color: sel
+                                      ? AppColors.primary
+                                      : AppColors.navIcon)),
                         ],
                       ),
                     ),
@@ -466,7 +479,6 @@ class AppBottomNav extends StatelessWidget {
           ),
         ),
       );
-      
 }
 
 // ───────────────────────── Misc ─────────────────────────

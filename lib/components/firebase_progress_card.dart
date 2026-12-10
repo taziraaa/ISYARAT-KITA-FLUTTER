@@ -1,7 +1,6 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import '../widgets.dart';
@@ -17,11 +16,8 @@ class FirebaseProgressCard extends StatelessWidget {
       return const Text('Silakan login terlebih dahulu.');
     }
 
-    return StreamBuilder<
-        QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('moduls')
-          .snapshots(),
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('moduls').snapshots(),
       builder: (context, modulSnapshot) {
         if (modulSnapshot.hasError) {
           return const Text('Gagal membaca daftar modul.');
@@ -36,12 +32,9 @@ class FirebaseProgressCard extends StatelessWidget {
         final daftarModul = modulSnapshot.data!.docs;
         final totalModul = daftarModul.length;
 
-        final semuaIdModul = daftarModul
-            .map((doc) => doc.id)
-            .toSet();
+        final semuaIdModul = daftarModul.map((doc) => doc.id).toSet();
 
-        return StreamBuilder<
-            QuerySnapshot<Map<String, dynamic>>>(
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
               .collection('users')
               .doc(user.uid)
@@ -60,61 +53,48 @@ class FirebaseProgressCard extends StatelessWidget {
               );
             }
 
-            final daftarProgress = progressSnapshot
-                .data!.docs
+            final daftarProgress = progressSnapshot.data!.docs
                 .where(
                   (doc) => semuaIdModul.contains(doc.id),
                 )
                 .where(
-                  (doc) =>
-                      doc.data()['lastScore'] is num,
+                  (doc) => doc.data()['lastScore'] is num,
                 )
                 .toList();
 
             final dikerjakan = daftarProgress.length;
 
-            final persen = totalModul == 0
-                ? 0
-                : (dikerjakan / totalModul * 100)
-                    .round();
+            final persen =
+                totalModul == 0 ? 0 : (dikerjakan / totalModul * 100).round();
 
             int? nilaiTerakhir;
 
             if (daftarProgress.isNotEmpty) {
               daftarProgress.sort((a, b) {
-                final aTanggal =
-                    a.data()['lastAttemptAt'];
-                final bTanggal =
-                    b.data()['lastAttemptAt'];
+                final aTanggal = a.data()['lastAttemptAt'];
+                final bTanggal = b.data()['lastAttemptAt'];
 
-                final aWaktu = aTanggal is Timestamp
-                    ? aTanggal.millisecondsSinceEpoch
-                    : 0;
+                final aWaktu =
+                    aTanggal is Timestamp ? aTanggal.millisecondsSinceEpoch : 0;
 
-                final bWaktu = bTanggal is Timestamp
-                    ? bTanggal.millisecondsSinceEpoch
-                    : 0;
+                final bWaktu =
+                    bTanggal is Timestamp ? bTanggal.millisecondsSinceEpoch : 0;
 
                 return bWaktu.compareTo(aWaktu);
               });
 
               nilaiTerakhir =
-                  (daftarProgress.first
-                          .data()['lastScore']
-                      as num)
-                      .toInt();
+                  (daftarProgress.first.data()['lastScore'] as num).toInt();
             }
 
             return OutlinedCard(
               radius: 16,
               padding: const EdgeInsets.all(18),
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
                         child: Text(
@@ -132,17 +112,11 @@ class FirebaseProgressCard extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 14),
-
                   ProgressBar(
-                    totalModul == 0
-                        ? 0
-                        : dikerjakan / totalModul,
+                    totalModul == 0 ? 0 : dikerjakan / totalModul,
                   ),
-
                   const SizedBox(height: 14),
-
                   Text(
                     '$dikerjakan dari $totalModul modul '
                     'sudah dikerjakan kuisnya.',
@@ -150,7 +124,6 @@ class FirebaseProgressCard extends StatelessWidget {
                       size: 14,
                     ),
                   ),
-
                   if (nilaiTerakhir != null) ...[
                     const SizedBox(height: 10),
                     Text(
@@ -163,9 +136,7 @@ class FirebaseProgressCard extends StatelessWidget {
                       ),
                     ),
                   ],
-
                   const SizedBox(height: 8),
-
                   Text(
                     'Progres dihitung berdasarkan '
                     'kuis yang sudah dikerjakan.',

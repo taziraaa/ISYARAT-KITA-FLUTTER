@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isyarat_kita/widgets.dart';
 
@@ -10,8 +10,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          bottomNavigationBar:
-              AppBottomNav(index: 0, onTap: (i) => tapped = i),
+          bottomNavigationBar: AppBottomNav(index: 0, onTap: (i) => tapped = i),
         ),
       ),
     );

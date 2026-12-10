@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 import '../screens/cloud_modules.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/modul_detail_service.dart';
 import '../screens/login.dart';
@@ -145,6 +145,38 @@ Future<T?> _showSheet<T>(BuildContext c, WidgetBuilder b) =>
       builder: b,
     );
 
+const _moduleArt = <String, String>{
+  'assets/modules/modul_01_abjad.png': 'Abjad dan ejaan jari',
+  'assets/modules/modul_02_sapaan.png': 'Sapaan dan kosakata',
+  'assets/modules/modul_03_angka_waktu.png': 'Angka dan waktu',
+  'assets/modules/modul_04_keluarga.png': 'Keluarga dan teman',
+  'assets/modules/modul_05_percakapan.png': 'Percakapan sederhana',
+};
+
+Widget _moduleAssetDropdown(
+  String label,
+  String? value,
+  ValueChanged<String?> onChanged,
+) {
+  final selected = _moduleArt.containsKey(value) ? value! : '';
+  return DropdownButtonFormField<String>(
+    initialValue: selected,
+    isExpanded: true,
+    decoration: InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: AppColors.field,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    items: [
+      const DropdownMenuItem(value: '', child: Text('Tanpa ilustrasi')),
+      for (final entry in _moduleArt.entries)
+        DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+    ],
+    onChanged: onChanged,
+  );
+}
+
 // ───────────────────────── Shell ─────────────────────────
 
 class AdminShell extends StatefulWidget {
@@ -159,7 +191,6 @@ class _AdminShellState extends State<AdminShell> {
     (Icons.dashboard_outlined, 'Dashboard'),
     (Icons.photo_library_outlined, 'Asset'),
     (Icons.menu_book_outlined, 'Modul'),
-    (Icons.volunteer_activism_outlined, 'Donasi'),
   ];
 
   @override
@@ -173,7 +204,6 @@ class _AdminShellState extends State<AdminShell> {
               _Dashboard(onGo: (i) => setState(() => _i = i)),
               const _AssetTab(),
               const _ModulTab(),
-              const _DonasiTab(),
             ]),
           ),
         ),
@@ -228,9 +258,6 @@ class _AdminShellState extends State<AdminShell> {
 }
 
 // ───────────────────────── Dashboard ─────────────────────────
-
-int _total(List<Donation> l) =>
-    l.where((d) => d.paid).fold(0, (a, d) => a + d.amount);
 
 class _Dashboard extends StatelessWidget {
   final ValueChanged<int> onGo;
@@ -304,35 +331,17 @@ class _Dashboard extends StatelessWidget {
           Text('Dashboard Admin', style: AppText.h2()),
           const SizedBox(height: 18),
           Row(children: [
-            _stat('${s.assets.length}', 'Asset'),
-            const SizedBox(width: 10),
-            _stat('${s.moduls.length}', 'Modul'),
-            const SizedBox(width: 10),
-            _stat(rp(_total(s.donations)), 'Total donasi'),
+            _stat('${s.assets.length}', 'Asset Kamus'),
+            const SizedBox(width: 12),
+            _stat('${s.moduls.length}', 'Modul bawaan'),
           ]),
           const SizedBox(height: 22),
           Text('Menu utama', style: AppText.section()),
-          const SizedBox(height: 14),
-          ElevatedButton.icon(
-            icon: const Icon(Icons.cloud_outlined),
-            label: const Text('Kelola Modul Online'),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const CloudModulesScreen(
-                    isAdmin: true,
-                  ),
-                ),
-              );
-            },
-          ),
           const SizedBox(height: 14),
           _menu(Icons.photo_library_outlined, 'Kelola Asset',
               'Gambar gestur untuk halaman Kamus', 1),
           _menu(Icons.menu_book_outlined, 'Kelola Modul',
               'Modul, materi, dan kuis BISINDO', 2),
-          _menu(Icons.volunteer_activism_outlined, 'Laporan Donasi',
-              'Pantau donasi yang berhasil masuk', 3),
           const SizedBox(height: 10),
           OutlinedCard(
             radius: 14,
@@ -556,7 +565,6 @@ class _ModulTab extends StatelessWidget {
   }
 }
 
-
 class ModulEditor extends StatefulWidget {
   final int? index;
   final String? modulId;
@@ -568,13 +576,11 @@ class ModulEditor extends StatefulWidget {
   });
 
   @override
-  State<ModulEditor> createState() =>
-      _ModulEditorState();
+  State<ModulEditor> createState() => _ModulEditorState();
 }
 
 class _ModulEditorState extends State<ModulEditor> {
-  final ModulDetailService detailService =
-      ModulDetailService();
+  final ModulDetailService detailService = ModulDetailService();
 
   late Modul d;
 
@@ -620,65 +626,63 @@ class _ModulEditorState extends State<ModulEditor> {
     }
   }
 
-  
-Future<void> _save() async {
-  if (_saving) return;
+  Future<void> _save() async {
+    if (_saving) return;
 
-  if (d.title.trim().isEmpty) {
-    _snack(context, 'Judul modul wajib diisi.');
-    return;
-  }
-
-  // Mode Firestore
-  if (widget.modulId != null) {
-    setState(() => _saving = true);
-
-    try {
-      await detailService.simpanModul(
-        widget.modulId!,
-        d,
-      );
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Materi dan kuis berhasil disimpan.',
-          ),
-        ),
-      );
-
-      Navigator.of(context).pop();
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal menyimpan: $e'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _saving = false);
-      }
+    if (d.title.trim().isEmpty) {
+      _snack(context, 'Judul modul wajib diisi.');
+      return;
     }
-    return;
+
+    // Mode Firestore
+    if (widget.modulId != null) {
+      setState(() => _saving = true);
+
+      try {
+        await detailService.simpanModul(
+          widget.modulId!,
+          d,
+        );
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Materi dan kuis berhasil disimpan.',
+            ),
+          ),
+        );
+
+        Navigator.of(context).pop();
+      } catch (e) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menyimpan: $e'),
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() => _saving = false);
+        }
+      }
+      return;
+    }
+
+    // Mode lokal lama tetap dipertahankan
+    if (widget.index == null) {
+      adminStore.moduls.add(d);
+    } else {
+      adminStore.moduls[widget.index!] = d;
+    }
+
+    adminStore.changed();
+
+    if (!mounted) return;
+    Navigator.pop(context);
   }
-
-  // Mode lokal lama tetap dipertahankan
-  if (widget.index == null) {
-    adminStore.moduls.add(d);
-  } else {
-    adminStore.moduls[widget.index!] = d;
-  }
-
-  adminStore.changed();
-
-  if (!mounted) return;
-  Navigator.pop(context);
-}
-
 
   Widget _materiCard(Materi m) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
@@ -698,52 +702,23 @@ Future<void> _save() async {
             const SizedBox(height: 12),
             _fld('Isi materi', m.body, (v) => m.body = v, maxLines: 5),
             const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final b in m.images)
-                Stack(children: [
-                  _Pic(bytes: b, size: 64),
-                  Positioned(
-                      top: 0,
-                      right: 0,
-                      child: GestureDetector(
-                          onTap: () => setState(() => m.images.remove(b)),
-                          child: const CircleAvatar(
-                              radius: 9,
-                              backgroundColor: AppColors.error,
-                              child: Icon(Icons.close,
-                                  size: 12, color: Colors.white)))),
-                ]),
-              for (final v in m.videos)
-                InputChip(
-                    label: Text(v, style: AppText.base(size: 12)),
-                    avatar: const Icon(Icons.videocam_outlined, size: 18),
-                    onDeleted: () => setState(() => m.videos.remove(v))),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.image_outlined, size: 18),
-                  label: const Text('Gambar'),
-                  onPressed: () async {
-                    final b = await _pickImage();
-                    if (b != null) setState(() => m.images.add(b));
-                  },
+            _moduleAssetDropdown(
+              'Ilustrasi materi',
+              m.assetPath,
+              (value) => setState(() => m.assetPath = value),
+            ),
+            if (m.assetPath != null && m.assetPath!.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  m.assetPath!,
+                  height: 130,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.videocam_outlined, size: 18),
-                  label: const Text('Video'),
-                  onPressed: () async {
-                    final x = await ImagePicker()
-                        .pickVideo(source: ImageSource.gallery);
-                    if (x != null) setState(() => m.videos.add(x.name));
-                  },
-                ),
-              ),
-            ]),
+            ],
           ]),
         ),
       );
@@ -760,15 +735,10 @@ Future<void> _save() async {
                 const SizedBox(height: 16),
                 _fld('Pertanyaan', q.text, (v) => q.text = v, maxLines: 2),
                 const SizedBox(height: 12),
-                Row(children: [
-                  _Pic(bytes: q.image, size: 56),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: OutlineButtonX('Gambar soal', onTap: () async {
-                    final b = await _pickImage();
-                    if (b != null) set(() => q.image = b);
-                  })),
-                ]),
+                Text(
+                  'Gunakan pertanyaan dan empat pilihan jawaban berbentuk teks.',
+                  style: AppText.caption(),
+                ),
                 const SizedBox(height: 16),
                 Text('Pilihan jawaban (ketuk lingkaran untuk jawaban benar)',
                     style: AppText.caption()),
@@ -798,12 +768,6 @@ Future<void> _save() async {
                           ),
                         ),
                       ),
-                      if (q.options[i].image != null)
-                        _Pic(bytes: q.options[i].image, size: 36),
-                      _iconBtn(Icons.image_outlined, () async {
-                        final b = await _pickImage();
-                        if (b != null) set(() => q.options[i].image = b);
-                      }),
                     ]),
                   ),
                 const SizedBox(height: 12),
@@ -828,243 +792,145 @@ Future<void> _save() async {
   }
 
   @override
-Widget build(BuildContext context) => _loading
-    ? const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      )
-    : _loadError != null
-        ? Scaffold(
-            appBar: AppBar(
-              title: const Text('Gagal memuat modul'),
-            ),
-            body: Center(
-              child: Text(_loadError!),
-            ),
-          )
-        : DefaultTabController(        length: 2,
-        child: Scaffold(
-          backgroundColor: Colors.white,
-          body: SafeArea(
-            child: Column(children: [
-              BackHeader(widget.index == null ? 'Tambah Modul' : 'Edit Modul'),
-              TabBar(
-                labelColor: AppColors.primary,
-                unselectedLabelColor: AppColors.body,
-                indicatorColor: AppColors.primary,
-                labelStyle: AppText.base(weight: FontWeight.w700),
-                tabs: const [Tab(text: 'Materi'), Tab(text: 'Kuis')],
+  Widget build(BuildContext context) => _loading
+      ? const Scaffold(
+          body: Center(
+            child: CircularProgressIndicator(),
+          ),
+        )
+      : _loadError != null
+          ? Scaffold(
+              appBar: AppBar(
+                title: const Text('Gagal memuat modul'),
               ),
-              Expanded(
-                child: TabBarView(children: [
-                  PageBody(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                      children: [
-                        _fld('Judul modul', d.title, (v) => d.title = v,
-                            hint: 'Contoh: Angka & Waktu'),
-                        const SizedBox(height: 14),
-                        Row(children: [
-                          _Pic(bytes: d.cover, size: 64),
-                          const SizedBox(width: 14),
-                          Expanded(
-                              child: OutlineButtonX(
-                                  d.cover == null
-                                      ? 'Tambah sampul'
-                                      : 'Ganti sampul', onTap: () async {
-                            final b = await _pickImage();
-                            if (b != null) setState(() => d.cover = b);
-                          })),
-                        ]),
-                        const SizedBox(height: 20),
-                        for (final m in d.materi) _materiCard(m),
-                        OutlineButtonX('Tambah Materi',
-                            onTap: () =>
-                                setState(() => d.materi.add(Materi('', '')))),
-                        const SizedBox(height: 16),
-                        PrimaryButton('Simpan Perubahan', onTap: _save),
-                      ]),
-                  PageBody(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                      children: [
-                        for (var i = 0; i < d.quiz.length; i++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: OutlinedCard(
-                              radius: 14,
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(children: [
-                                      Expanded(
-                                          child: Text('Soal ${i + 1}',
-                                              style: AppText.eyebrow(
-                                                  color: AppColors.primary))),
-                                      _iconBtn(Icons.edit_outlined,
-                                          () => _questionForm(edit: d.quiz[i])),
-                                      _iconBtn(
-                                          Icons.delete_outline,
-                                          () => setState(
-                                              () => d.quiz.removeAt(i)),
-                                          c: AppColors.error),
-                                    ]),
-                                    Text(d.quiz[i].text,
-                                        style: AppText.base(
-                                            weight: FontWeight.w700)),
-                                    const SizedBox(height: 8),
-                                    for (var k = 0;
-                                        k < d.quiz[i].options.length;
-                                        k++)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 4),
-                                        child: Row(children: [
-                                          Icon(
-                                              d.quiz[i].correct == k
-                                                  ? Icons.check_circle
-                                                  : Icons.circle_outlined,
-                                              size: 18,
-                                              color: d.quiz[i].correct == k
-                                                  ? AppColors.primary
-                                                  : AppColors.muted),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                              child: Text(
-                                                  d.quiz[i].options[k].text,
-                                                  style: AppText.caption())),
+              body: Center(
+                child: Text(_loadError!),
+              ),
+            )
+          : DefaultTabController(
+              length: 2,
+              child: Scaffold(
+                backgroundColor: Colors.white,
+                body: SafeArea(
+                  child: Column(children: [
+                    BackHeader(widget.modulId != null || widget.index != null
+                        ? 'Edit Modul'
+                        : 'Tambah Modul'),
+                    TabBar(
+                      labelColor: AppColors.primary,
+                      unselectedLabelColor: AppColors.body,
+                      indicatorColor: AppColors.primary,
+                      labelStyle: AppText.base(weight: FontWeight.w700),
+                      tabs: const [Tab(text: 'Materi'), Tab(text: 'Kuis')],
+                    ),
+                    Expanded(
+                      child: TabBarView(children: [
+                        PageBody(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                            children: [
+                              _fld('Judul modul', d.title, (v) => d.title = v,
+                                  hint: 'Contoh: Angka & Waktu'),
+                              const SizedBox(height: 14),
+                              _moduleAssetDropdown(
+                                'Ilustrasi sampul modul',
+                                d.coverAsset,
+                                (value) => setState(() => d.coverAsset = value),
+                              ),
+                              if (d.coverAsset != null &&
+                                  d.coverAsset!.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.asset(
+                                    d.coverAsset!,
+                                    height: 150,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 20),
+                              for (final m in d.materi) _materiCard(m),
+                              OutlineButtonX('Tambah Materi',
+                                  onTap: () => setState(
+                                      () => d.materi.add(Materi('', '')))),
+                              const SizedBox(height: 16),
+                              PrimaryButton('Simpan Perubahan', onTap: _save),
+                            ]),
+                        PageBody(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                            children: [
+                              for (var i = 0; i < d.quiz.length; i++)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: OutlinedCard(
+                                    radius: 14,
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(children: [
+                                            Expanded(
+                                                child: Text('Soal ${i + 1}',
+                                                    style: AppText.eyebrow(
+                                                        color: AppColors
+                                                            .primary))),
+                                            _iconBtn(
+                                                Icons.edit_outlined,
+                                                () => _questionForm(
+                                                    edit: d.quiz[i])),
+                                            _iconBtn(
+                                                Icons.delete_outline,
+                                                () => setState(
+                                                    () => d.quiz.removeAt(i)),
+                                                c: AppColors.error),
+                                          ]),
+                                          Text(d.quiz[i].text,
+                                              style: AppText.base(
+                                                  weight: FontWeight.w700)),
+                                          const SizedBox(height: 8),
+                                          for (var k = 0;
+                                              k < d.quiz[i].options.length;
+                                              k++)
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 4),
+                                              child: Row(children: [
+                                                Icon(
+                                                    d.quiz[i].correct == k
+                                                        ? Icons.check_circle
+                                                        : Icons.circle_outlined,
+                                                    size: 18,
+                                                    color:
+                                                        d.quiz[i].correct == k
+                                                            ? AppColors.primary
+                                                            : AppColors.muted),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                    child: Text(
+                                                        d.quiz[i].options[k]
+                                                            .text,
+                                                        style:
+                                                            AppText.caption())),
+                                              ]),
+                                            ),
                                         ]),
-                                      ),
-                                  ]),
-                            ),
-                          ),
-                        if (d.quiz.isEmpty)
-                          Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: Text('Belum ada soal.',
-                                  style: AppText.caption())),
-                        OutlineButtonX('Tambah Soal',
-                            onTap: () => _questionForm()),
-                        const SizedBox(height: 16),
-                        PrimaryButton('Simpan Perubahan', onTap: _save),
+                                  ),
+                                ),
+                              if (d.quiz.isEmpty)
+                                Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: Text('Belum ada soal.',
+                                        style: AppText.caption())),
+                              OutlineButtonX('Tambah Soal',
+                                  onTap: () => _questionForm()),
+                              const SizedBox(height: 16),
+                              PrimaryButton('Simpan Perubahan', onTap: _save),
+                            ]),
                       ]),
-                ]),
+                    ),
+                  ]),
+                ),
               ),
-            ]),
-          ),
-        ),
-      );
-}
-
-// ───────────────────────── Laporan Donasi ─────────────────────────
-
-class _DonasiTab extends StatefulWidget {
-  const _DonasiTab();
-  @override
-  State<_DonasiTab> createState() => _DonasiTabState();
-}
-
-class _DonasiTabState extends State<_DonasiTab> {
-  static const _filters = [
-    ('Minggu ini', 7),
-    ('Bulan ini', 30),
-    ('3 bulan lalu', 90),
-    ('1 tahun lalu', 365)
-  ];
-  int _f = 1;
-  bool _asc = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final cut = DateTime.now().subtract(Duration(days: _filters[_f].$2));
-    final list = adminStore.donations
-        .where((d) => d.paid && d.date.isAfter(cut))
-        .toList()
-      ..sort((a, b) =>
-          _asc ? a.amount.compareTo(b.amount) : b.amount.compareTo(a.amount));
-    return PageBody(children: [
-      const TabTitle('Laporan Donasi'),
-      Text('Hanya donasi yang pembayarannya sudah berhasil.',
-          style: AppText.bodyText()),
-      const SizedBox(height: 16),
-      TintCard(
-        radius: 16,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TOTAL DONASI • ${_filters[_f].$1.toUpperCase()}',
-              style: AppText.eyebrow(color: AppColors.primary)),
-          const SizedBox(height: 8),
-          Text(rp(_total(list)),
-              style: AppText.base(
-                  size: 30, weight: FontWeight.w800, color: AppColors.primary)),
-          const SizedBox(height: 4),
-          Text('${list.length} donasi masuk', style: AppText.caption()),
-        ]),
-      ),
-      const SizedBox(height: 16),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        for (var i = 0; i < _filters.length; i++)
-          ChoiceChip(
-            label: Text(_filters[i].$1),
-            selected: _f == i,
-            onSelected: (_) => setState(() => _f = i),
-            selectedColor: AppColors.primary,
-            labelStyle: AppText.base(
-                size: 13,
-                weight: FontWeight.w600,
-                color: _f == i ? Colors.white : AppColors.primary),
-            backgroundColor: AppColors.field,
-            side: const BorderSide(color: AppColors.border),
-            showCheckmark: false,
-          ),
-      ]),
-      const SizedBox(height: 14),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('Donasi masuk', style: AppText.section()),
-        GestureDetector(
-          onTap: () => setState(() => _asc = !_asc),
-          child: Row(children: [
-            Icon(_asc ? Icons.arrow_upward : Icons.arrow_downward,
-                size: 16, color: AppColors.primary),
-            const SizedBox(width: 4),
-            Text(_asc ? 'Terkecil' : 'Terbesar', style: AppText.link()),
-          ]),
-        ),
-      ]),
-      const SizedBox(height: 12),
-      if (list.isEmpty)
-        Padding(
-            padding: const EdgeInsets.all(24),
-            child: Center(
-                child: Text('Belum ada donasi pada periode ini.',
-                    style: AppText.caption()))),
-      for (final d in list)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: OutlinedCard(
-            radius: 14,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(d.name,
-                          style:
-                              AppText.base(size: 16, weight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(d.email, style: AppText.caption()),
-                      Text(d.phone, style: AppText.caption()),
-                    ]),
-              ),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(rp(d.amount),
-                    style: AppText.base(
-                        size: 16,
-                        weight: FontWeight.w800,
-                        color: AppColors.primary)),
-                const SizedBox(height: 4),
-                Text(tgl(d.date), style: AppText.caption()),
-              ]),
-            ]),
-          ),
-        ),
-    ]);
-  }
+            );
 }

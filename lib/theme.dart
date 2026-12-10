@@ -1,19 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Colors sampled directly from the Figma export.
 class AppColors {
-  static const primary = Color(0xFF447F98);
-  static const tint = Color(0xFFD6EBF3); // light blue surfaces / chips
-  static const tintBorder = Color(0xFFB9D9E1);
-  static const ink = Color(0xFF263842); // headings
-  static const body = Color(0xFF5A7181); // secondary text
-  static const muted = Color(0xFF6E8290); // hints / captions
-  static const border = Color(0xFFDADEE1);
-  static const field = Color(0xFFFAFCFD);
+  static const primary = Color(0xFF087F83);
+  static const tint = Color(0xFFE6F3F2); // light blue surfaces / chips
+  static const tintBorder = Color(0xFFB8DAD7);
+  static const ink = Color(0xFF22363C); // headings
+  static const body = Color(0xFF587178); // secondary text
+  static const muted = Color(0xFF758A91); // hints / captions
+  static const border = Color(0xFFDDE7E6);
+  static const field = Color(0xFFFAFCFC);
   static const error = Color(0xFFB93838);
   static const errorBg = Color(0xFFFFF2F2);
-  static const navIcon = Color(0xFF3F5362);
+  static const navIcon = Color(0xFF445B60);
   static const scrim = Color(0x80263842); // ink @ 50%
 }
 
@@ -44,7 +44,11 @@ class AppText {
       base(size: size, color: AppColors.body, height: 1.5);
   static TextStyle caption() => base(size: 13, color: AppColors.body);
   static TextStyle eyebrow({Color color = AppColors.body, double size = 11}) =>
-      base(size: size, weight: FontWeight.w700, color: color, letterSpacing: 0.6);
+      base(
+          size: size,
+          weight: FontWeight.w700,
+          color: color,
+          letterSpacing: 0.6);
   static TextStyle link({double size = 13}) =>
       base(size: size, weight: FontWeight.w700, color: AppColors.primary);
   static TextStyle button({Color color = Colors.white}) =>

@@ -1,6 +1,5 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../cloud_auth_gate.dart';
 import '../theme.dart';
@@ -92,7 +91,6 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const LogoLockup(),
                 const SizedBox(height: 56),
-
                 Text(
                   'Selamat datang!',
                   style: AppText.base(
@@ -100,16 +98,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     weight: FontWeight.w700,
                   ),
                 ),
-
                 const SizedBox(height: 14),
-
                 Text(
                   'Langkah kecil untuk saling mengerti. Masuk untuk melanjutkan belajar BISINDO.',
                   style: AppText.bodyText(size: 16),
                 ),
-
                 const SizedBox(height: 28),
-
                 if (_error) ...[
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -141,7 +135,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 22),
                 ],
-
                 AppField(
                   label: 'Alamat email',
                   hint: 'Masukkan alamat email',
@@ -149,9 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   error: _error,
                   keyboardType: TextInputType.emailAddress,
                 ),
-
                 const SizedBox(height: 22),
-
                 AppField(
                   label: 'Kata sandi',
                   hint: 'Masukkan kata sandi',
@@ -170,9 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 22),
-
                 Align(
                   alignment: Alignment.centerRight,
                   child: GestureDetector(
@@ -183,17 +172,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 14),
-
                 PrimaryButton(
                   _loading ? 'Sedang masuk...' : 'Masuk Sekarang',
                   trailing: Icons.arrow_forward,
                   onTap: _loading ? null : _submit,
                 ),
-
                 const SizedBox(height: 22),
-
                 Center(
                   child: Text.rich(
                     TextSpan(
@@ -217,9 +202,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 40),
-
                 Row(
                   children: [
                     const Icon(

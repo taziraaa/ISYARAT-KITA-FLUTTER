@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/progress_service.dart';
 import '../theme.dart';
@@ -81,11 +81,21 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
         .collection('moduls')
         .doc(widget.modulId)
         .collection('soal')
-        .orderBy('order')
         .get();
 
+    final documents = [...snapshot.docs]..sort((a, b) {
+        int orderOf(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+          final order = doc.data()['order'];
+          if (order is num) return order.toInt();
+          final match = RegExp(r'(?:soal-)?(\d+)$').firstMatch(doc.id);
+          return match == null ? 9999 : int.parse(match.group(1)!);
+        }
+
+        return orderOf(a).compareTo(orderOf(b));
+      });
+
     return [
-      for (final doc in snapshot.docs) OnlineQuestion.fromMap(doc.data()),
+      for (final doc in documents) OnlineQuestion.fromMap(doc.data()),
     ];
   }
 
@@ -132,8 +142,8 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-              'Gagal menyimpan nilai. Periksa koneksi dan coba lagi.'),
+          content:
+              Text('Gagal menyimpan nilai. Periksa koneksi dan coba lagi.'),
         ),
       );
     } finally {
@@ -443,42 +453,56 @@ class _PilihanJawaban extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.tint : Colors.white,
-      shape: RoundedRectangleBorder(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      decoration: BoxDecoration(
+        color: selected ? AppColors.tint : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
+        border: Border.all(
           color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.5 : 1,
         ),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : const [],
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 16,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  label,
-                  style: AppText.base(
-                    size: 15,
-                    weight: selected ? FontWeight.w700 : FontWeight.w500,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: AppText.base(
+                      size: 15,
+                      weight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
