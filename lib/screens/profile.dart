@@ -429,13 +429,7 @@ class EditProfileScreen extends StatelessWidget {
                         style: AppText.label(),
                       ),
                       const SizedBox(height: 8),
-                      TextFormField(
-                        initialValue: nama,
-                        readOnly: true,
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
+                      _NamaForm(uid: user.uid, nama: nama),
                       const SizedBox(height: 18),
                       Text(
                         'Alamat email',
@@ -452,9 +446,7 @@ class EditProfileScreen extends StatelessWidget {
                       const SizedBox(height: 18),
                       const InfoBox(
                         icon: Icons.info_outline,
-                        text: 'Perubahan nama dan email '
-                            'belum diaktifkan. '
-                            'Data ditampilkan dari Firebase.',
+                        text: 'Email belum bisa diubah.',
                       ),
                       const SizedBox(height: 34),
                       PrimaryButton(
@@ -471,4 +463,64 @@ class EditProfileScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _NamaForm extends StatefulWidget {
+  final String uid;
+  final String nama;
+  const _NamaForm({required this.uid, required this.nama});
+
+  @override
+  State<_NamaForm> createState() => _NamaFormState();
+}
+
+class _NamaFormState extends State<_NamaForm> {
+  late final _controller = TextEditingController(text: widget.nama);
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _show(String message) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _simpan() async {
+    final nama = _controller.text.trim();
+    if (nama.isEmpty || nama.length > 100) {
+      _show('Nama harus 1 sampai 100 karakter.');
+      return;
+    }
+
+    setState(() => _loading = true);
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.uid)
+          .update({'name': nama});
+      if (mounted) _show('Nama berhasil diperbarui.');
+    } on FirebaseException catch (e) {
+      if (mounted) _show('Gagal menyimpan nama (${e.code}).');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextFormField(
+            controller: _controller,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            _loading ? 'Menyimpan...' : 'Simpan Nama',
+            onTap: _loading ? null : _simpan,
+          ),
+        ],
+      );
 }
