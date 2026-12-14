@@ -1261,7 +1261,10 @@ class _ModulEditorState extends State<ModulEditor> {
                                   onTap: () => _questionForm(),
                                 ),
                                 const SizedBox(height: 16),
-                                PrimaryButton('Simpan Perubahan', onTap: _save),
+                                PrimaryButton(
+                                  _saving ? 'Menyimpan...' : 'Simpan Perubahan',
+                                  onTap: _saving ? null : _save,
+                                ),
                               ],
                             ),
                           ],
