@@ -35,11 +35,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (_loading) return;
 
     final name = _name.text.trim();
-    final email = _email.text.trim();
+    final email = _email.text.trim().toLowerCase();
     final password = _password.text;
 
     final emailOk = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
-    final passOk = password.length >= 8 &&
+    final passOk = password.length >= 6 &&
         RegExp(r'[A-Za-z]').hasMatch(password) &&
         RegExp(r'\d').hasMatch(password);
 
@@ -52,7 +52,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
     if (!passOk) {
-      _show('Kata sandi minimal 8 karakter, berisi huruf dan angka.');
+      _show('Kata sandi minimal 6 karakter, berisi huruf dan angka.');
       return;
     }
     if (password != _confirm.text) {
@@ -127,7 +127,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 22),
                       AppField(
                         label: 'Kata sandi',
-                        hint: 'Minimal 8 karakter, huruf dan angka',
+                        hint: 'Minimal 6 karakter, huruf dan angka',
                         controller: _password,
                         obscure: _obscure,
                         suffix: IconButton(
