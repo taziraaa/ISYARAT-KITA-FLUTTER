@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../admin/admin_data.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'module_media.dart';
+import 'modul_service.dart';
 
 class ModulDetailService {
   ModulDetailService({FirebaseFirestore? db})
@@ -92,52 +93,92 @@ class ModulDetailService {
     final judul = modul.title.trim();
 
     if (judul.isEmpty || judul.length > 100) {
-      throw Exception(
+      throw ModulValidationException(
         'Judul modul harus berisi 1–100 karakter.',
       );
     }
 
-    if (modul.materi.any(
-      (m) =>
-          m.title.trim().isEmpty ||
-          m.body.length > 10000 ||
-          m.title.length > 200,
-    )) {
-      throw Exception(
-        'Periksa judul dan isi setiap materi.',
-      );
-    }
-
-    for (final q in modul.quiz) {
-      if (q.text.trim().isEmpty ||
-          q.text.length > 1000 ||
-          q.options.length != 4 ||
-          q.correct < 0 ||
-          q.correct >= q.options.length ||
-          q.options.any(
-            (o) => o.text.trim().isEmpty || o.text.length > 500,
-          )) {
-        throw Exception(
-          'Setiap soal harus memiliki pertanyaan, '
-          '4 pilihan teks, dan jawaban benar.',
+    for (var i = 0; i < modul.materi.length; i++) {
+      final m = modul.materi[i];
+      final no = i + 1;
+      if (m.title.trim().isEmpty) {
+        throw ModulValidationException('Materi $no: judul belum diisi.');
+      }
+      if (m.title.length > 200) {
+        throw ModulValidationException(
+          'Materi $no: judul maksimal 200 karakter.',
+        );
+      }
+      if (m.body.length > 10000) {
+        throw ModulValidationException(
+          'Materi $no: isi maksimal 10.000 karakter.',
+        );
+      }
+      if (m.images.length > 2) {
+        throw ModulValidationException('Materi $no: maksimal dua gambar.');
+      }
+      if (m.videos.isNotEmpty) {
+        throw ModulValidationException(
+          'Materi $no: video unggahan tidak didukung. '
+          'Gunakan media bawaan atau link YouTube.',
+        );
+      }
+      final url = m.youtubeUrl?.trim() ?? '';
+      if (url.isNotEmpty &&
+          YoutubePlayerController.convertUrlToId(url) == null) {
+        throw ModulValidationException(
+          'Materi $no: link YouTube tidak valid.',
         );
       }
     }
 
-    for (final m in modul.materi) {
-      if (m.images.length > 2 || m.videos.isNotEmpty) {
-        throw const FormatException('Maksimal dua gambar per materi; video gunakan aset bawaan.');
+    for (var i = 0; i < modul.quiz.length; i++) {
+      final q = modul.quiz[i];
+      final no = i + 1;
+      if (q.text.trim().isEmpty) {
+        throw ModulValidationException('Soal $no: pertanyaan belum diisi.');
+      }
+      if (q.text.length > 1000) {
+        throw ModulValidationException(
+          'Soal $no: pertanyaan maksimal 1000 karakter.',
+        );
+      }
+      if (q.options.length != 4) {
+        throw ModulValidationException(
+          'Soal $no: harus ada 4 pilihan jawaban.',
+        );
+      }
+      for (var k = 0; k < q.options.length; k++) {
+        final huruf = String.fromCharCode(65 + k);
+        final teks = q.options[k].text;
+        if (teks.trim().isEmpty) {
+          throw ModulValidationException(
+            'Soal $no: pilihan $huruf belum diisi.',
+          );
+        }
+        if (teks.length > 500) {
+          throw ModulValidationException(
+            'Soal $no: pilihan $huruf maksimal 500 karakter.',
+          );
+        }
+        if (q.options[k].image != null) {
+          throw ModulValidationException(
+            'Soal $no: pilihan jawaban tidak boleh berisi gambar. '
+            'Gunakan gambar pada pertanyaan.',
+          );
+        }
+      }
+      if (q.correct < 0 || q.correct >= q.options.length) {
+        throw ModulValidationException(
+          'Soal $no: jawaban benar belum dipilih.',
+        );
       }
     }
-    for (final m in modul.materi) {
-      final url = m.youtubeUrl?.trim() ?? '';
-      if (url.isNotEmpty &&
-          YoutubePlayerController.convertUrlToId(url) == null) {
-        throw FormatException('Link YouTube tidak valid: ${m.title}');
-      }
-    }
-    if (modul.cover != null || modul.quiz.any((q) => q.options.any((o) => o.image != null))) {
-      throw const FormatException('Gunakan gambar pada materi atau pertanyaan, bukan pilihan jawaban.');
+
+    if (modul.cover != null) {
+      throw ModulValidationException(
+        'Gambar sampul unggahan tidak didukung. Pilih ilustrasi bawaan.',
+      );
     }
 
     final modulRef = _db.collection('moduls').doc(modulId);
@@ -156,8 +197,9 @@ class ModulDetailService {
         modul.quiz.length;
 
     if (operasi > 400) {
-      throw Exception(
-        'Data terlalu banyak untuk satu kali penyimpanan.',
+      throw ModulValidationException(
+        'Data terlalu banyak untuk satu kali penyimpanan. '
+        'Kurangi jumlah materi atau soal.',
       );
     }
 

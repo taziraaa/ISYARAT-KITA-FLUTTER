@@ -5,7 +5,10 @@ import '../screens/cloud_modules.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+
 import '../services/modul_detail_service.dart';
+import '../services/modul_service.dart';
 import '../screens/login.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -20,8 +23,49 @@ Future<Uint8List?> _pickImage() async {
   return x?.readAsBytes();
 }
 
-void _snack(BuildContext c, String m) => ScaffoldMessenger.of(c)
-    .showSnackBar(SnackBar(content: Text(m), backgroundColor: AppColors.ink));
+void _snack(BuildContext c, String m, {bool error = false}) =>
+    ScaffoldMessenger.of(c).showSnackBar(SnackBar(
+      content: Text(m),
+      backgroundColor: error ? AppColors.error : AppColors.ink,
+      duration: Duration(seconds: error ? 5 : 3),
+    ));
+
+/// Pesan galat di dalam bottom sheet/dialog. Snackbar tidak dipakai di sana
+/// karena tertutup oleh sheet.
+Widget _errorText(String message) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, size: 18, color: AppColors.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: AppText.base(size: 13, color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+
+String? _validasiSoal(Question q) {
+  if (q.text.trim().isEmpty) return 'Pertanyaan belum diisi.';
+  if (q.text.length > 1000) {
+    return 'Pertanyaan terlalu panjang (maksimal 1000 karakter).';
+  }
+  for (var i = 0; i < q.options.length; i++) {
+    final huruf = String.fromCharCode(65 + i);
+    final teks = q.options[i].text.trim();
+    if (teks.isEmpty) {
+      return 'Pilihan jawaban $huruf belum diisi. Keempat pilihan wajib diisi.';
+    }
+    if (teks.length > 500) {
+      return 'Pilihan jawaban $huruf terlalu panjang (maksimal 500 karakter).';
+    }
+  }
+  return null;
+}
 
 Future<bool> _confirm(
   BuildContext c,
@@ -65,6 +109,7 @@ Widget _fld(
   ValueChanged<String> onChanged, {
   String hint = '',
   int maxLines = 1,
+  String? Function(String?)? validator,
 }) {
   OutlineInputBorder b(Color c) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -79,6 +124,9 @@ Widget _fld(
         initialValue: initial,
         onChanged: onChanged,
         maxLines: maxLines,
+        validator: validator,
+        autovalidateMode:
+            validator == null ? null : AutovalidateMode.onUserInteraction,
         style: AppText.base(color: AppColors.body),
         decoration: InputDecoration(
           hintText: hint,
@@ -467,6 +515,7 @@ class _AssetTabState extends State<_AssetTab> {
   void _form({SignAsset? edit}) {
     var key = edit?.key ?? '';
     Uint8List? bytes = edit?.bytes;
+    String? error;
     _showSheet(
       context,
       (ctx) => StatefulBuilder(
@@ -505,11 +554,25 @@ class _AssetTabState extends State<_AssetTab> {
               ],
             ),
             const SizedBox(height: 20),
+            if (error != null) _errorText(error!),
             PrimaryButton(
               'Simpan',
               onTap: () {
-                if (key.trim().isEmpty || (bytes == null && edit == null)) {
-                  _snack(ctx, 'Isi huruf/kata dan pilih gambar dulu.');
+                if (key.trim().isEmpty) {
+                  set(() => error = 'Huruf atau kata belum diisi.');
+                  return;
+                }
+                if (bytes == null && edit == null) {
+                  set(() => error = 'Gambar belum dipilih.');
+                  return;
+                }
+                final kembar = adminStore.assets.any(
+                  (a) =>
+                      a != edit &&
+                      a.key.toLowerCase() == key.trim().toLowerCase(),
+                );
+                if (kembar) {
+                  set(() => error = 'Asset "${key.trim()}" sudah ada.');
                   return;
                 }
                 if (edit != null) {
@@ -523,6 +586,14 @@ class _AssetTabState extends State<_AssetTab> {
                 }
                 adminStore.changed();
                 Navigator.pop(ctx);
+                if (mounted) {
+                  _snack(
+                    context,
+                    edit != null
+                        ? 'Asset "${key.trim()}" diperbarui.'
+                        : 'Asset "${key.trim()}" ditambahkan.',
+                  );
+                }                
               },
             ),
           ]);
@@ -640,6 +711,9 @@ class _AssetTabState extends State<_AssetTab> {
                     )) {
                       adminStore.assets.remove(a);
                       adminStore.changed();
+                      if (context.mounted) {
+                        _snack(context, 'Asset "${a.key}" dihapus.');
+                      }
                     }
                   }, c: AppColors.error),
                 ],
@@ -681,6 +755,21 @@ class _ModulEditorState extends State<ModulEditor> {
   bool _saving = false;
   String? _loadError;
 
+  String _initialSignature = '';
+
+  /// Ringkasan isi modul, dipakai untuk mendeteksi perubahan yang belum disimpan.
+  String _signature(Modul m) => [
+        m.title,
+        m.coverAsset ?? '',
+        for (final x in m.materi)
+          '${x.title}|${x.body}|${x.assetPath ?? ''}|${x.youtubeUrl ?? ''}|${x.images.length}',
+        for (final q in m.quiz)
+          '${q.text}|${q.correct}|${q.image == null ? 0 : 1}|'
+              '${q.options.map((o) => o.text).join('\u0001')}',
+      ].join('\n');
+
+  bool get _hasUnsavedChanges => _signature(d) != _initialSignature;
+
   @override
   void initState() {
     super.initState();
@@ -689,6 +778,7 @@ class _ModulEditorState extends State<ModulEditor> {
     d = widget.index == null
         ? Modul('')
         : adminStore.moduls[widget.index!].copy();
+    _initialSignature = _signature(d);
 
     // Mode editor online
     if (widget.modulId != null) {
@@ -705,6 +795,7 @@ class _ModulEditorState extends State<ModulEditor> {
 
       setState(() {
         d = hasil;
+        _initialSignature = _signature(hasil);
         _loading = false;
       });
     } catch (e) {
@@ -721,7 +812,7 @@ class _ModulEditorState extends State<ModulEditor> {
     if (_saving) return;
 
     if (d.title.trim().isEmpty) {
-      _snack(context, 'Judul modul wajib diisi.');
+      _snack(context, 'Judul modul wajib diisi.', error: true);
       return;
     }
 
@@ -742,8 +833,7 @@ class _ModulEditorState extends State<ModulEditor> {
       } catch (e) {
         if (!mounted) return;
 
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+        _snack(context, 'Gagal menyimpan: ${pesanError(e)}', error: true);
       } finally {
         if (mounted) {
           setState(() => _saving = false);
@@ -765,7 +855,11 @@ class _ModulEditorState extends State<ModulEditor> {
     Navigator.pop(context);
   }
 
-  Future<Uint8List?> _pickModuleImage(BuildContext ctx) async {
+  Future<Uint8List?> _pickModuleImage(
+    BuildContext ctx, {
+      ValueChanged<String>? onError,
+    }
+  ) async {
     try {
       final file = await ImagePicker().pickImage(source: ImageSource.gallery,
           maxWidth: 1000, maxHeight: 1000, imageQuality: 75);
@@ -773,8 +867,15 @@ class _ModulEditorState extends State<ModulEditor> {
       final bytes = await file.readAsBytes();
       encodeModuleImage(bytes);
       return bytes;
-    } catch (_) {
-      if (ctx.mounted) _snack(ctx, 'Gagal memilih gambar. Gunakan JPG/PNG maksimal 300 KB.');
+    } catch (e) {
+      final pesan = e is FormatException
+          ? 'Gambar tidak bisa dipakai: ${e.message}'
+          : 'Gagal memilih gambar. Coba pilih gambar lain.';
+      if (onError != null) {
+        onError(pesan);
+      } else if (ctx.mounted) {
+        _snack(ctx, pesan, error: true);
+      }
       return null;
     }
   }
@@ -813,8 +914,17 @@ class _ModulEditorState extends State<ModulEditor> {
                 includeVideos: true,
               ),
               const SizedBox(height: 12),
-              _fld('Link YouTube (opsional)', m.youtubeUrl ?? '',
-                  (v) => m.youtubeUrl = v, hint: 'https://youtu.be/...'),
+              _fld(
+                'Link YouTube (opsional)', m.youtubeUrl ?? '',
+                (v) => m.youtubeUrl = v, hint: 'https://youtu.be/...',
+                validator: (v) {
+                  final url = (v ?? '').trim();
+                  if (url.isEmpty) return null;
+                  return YoutubePlayerController.convertUrlToId(url) == null
+                      ? 'Link YouTube tidak valid.'
+                      : null;
+                },
+              ),
               for (final bytes in m.images)
                 Row(children: [Expanded(child: Image.memory(bytes, height: 120, fit: BoxFit.contain)),
                   IconButton(tooltip: 'Hapus gambar', icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => m.images.remove(bytes)))]),
@@ -845,6 +955,7 @@ class _ModulEditorState extends State<ModulEditor> {
   void _questionForm({Question? edit}) {
     final q =
         edit?.copy() ?? Question('', [Option(), Option(), Option(), Option()]);
+    String? error;
     _showSheet(
       context,
       (ctx) => StatefulBuilder(
@@ -855,14 +966,22 @@ class _ModulEditorState extends State<ModulEditor> {
               style: AppText.section(),
             ),
             const SizedBox(height: 16),
-            _fld('Pertanyaan', q.text, (v) => q.text = v, maxLines: 2),
+            _fld('Pertanyaan', q.text, (v) {
+              q.text = v;
+              if (error != null) set(() => error = null);
+            }, maxLines: 2),
             const SizedBox(height: 12),
             if (q.image != null) ...[
               Image.memory(q.image!, height: 140, fit: BoxFit.contain),
               TextButton(onPressed: () => set(() => q.image = null), child: const Text('Hapus gambar soal')),
             ],
             TextButton.icon(icon: const Icon(Icons.add_photo_alternate), label: const Text('Pilih gambar soal'), onPressed: () async {
-              final bytes = await _pickModuleImage(ctx);
+              final bytes = await _pickModuleImage(
+                ctx,
+                onError: (m) {
+                  if (ctx.mounted) set(() => error = m);
+                },
+              );
               if (ctx.mounted && bytes != null) set(() => q.image = bytes);
             }),
             Text(
@@ -889,7 +1008,10 @@ class _ModulEditorState extends State<ModulEditor> {
                     Expanded(
                       child: TextFormField(
                         initialValue: q.options[i].text,
-                        onChanged: (v) => q.options[i].text = v,
+                        onChanged: (v) {
+                          q.options[i].text = v;
+                          if (error != null) set(() => error = null);
+                        },
                         decoration: InputDecoration(
                           hintText: 'Jawaban ${String.fromCharCode(65 + i)}',
                           filled: true,
@@ -908,14 +1030,13 @@ class _ModulEditorState extends State<ModulEditor> {
                 ),
               ),
             const SizedBox(height: 12),
+            if (error != null) _errorText(error!),
             PrimaryButton(
               'Simpan Soal',
               onTap: () {
-                if (q.text.trim().isEmpty ||
-                    q.options.any(
-                      (o) => o.text.trim().isEmpty && o.image == null,
-                    )) {
-                  _snack(ctx, 'Isi pertanyaan dan semua pilihan jawaban.');
+                final pesan = _validasiSoal(q);
+                if (pesan != null) {
+                  set(() => error = pesan);
                   return;
                 }
                 setState(() {
@@ -926,6 +1047,14 @@ class _ModulEditorState extends State<ModulEditor> {
                   }
                 });
                 Navigator.pop(ctx);
+                if (mounted) {
+                  _snack(
+                    context,
+                    edit == null
+                        ? 'Soal ditambahkan ke daftar. Tekan "Simpan Perubahan" agar tersimpan.'
+                        : 'Soal diperbarui di daftar. Tekan "Simpan Perubahan" agar tersimpan.',
+                  );
+                }
               },
             ),
           ]);
@@ -935,7 +1064,26 @@ class _ModulEditorState extends State<ModulEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => _loading
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop || _saving) return;
+          final aman =
+              _loading || _loadError != null || !_hasUnsavedChanges;
+          if (aman ||
+              await _confirm(
+                context,
+                'Keluar tanpa menyimpan?',
+                'Perubahan materi atau kuis yang belum disimpan akan hilang.',
+                'Ya, Keluar',
+              )) {
+            if (context.mounted) Navigator.of(context).pop();
+          }
+        },
+        child: _buildBody(context),
+      );
+
+  Widget _buildBody(BuildContext context) => _loading
       ? const Scaffold(body: Center(child: CircularProgressIndicator()))
       : _loadError != null
           ? Scaffold(
@@ -971,6 +1119,12 @@ class _ModulEditorState extends State<ModulEditor> {
                               padding:
                                   const EdgeInsets.fromLTRB(20, 16, 20, 24),
                               children: [
+                                Text(
+                                  'Perubahan baru tersimpan ke database setelah '
+                                  'menekan "Simpan Perubahan".',
+                                  style: AppText.caption(),
+                                ),
+                                const SizedBox(height: 14),
                                 _fld(
                                   'Judul modul',
                                   d.title,
@@ -1005,13 +1159,22 @@ class _ModulEditorState extends State<ModulEditor> {
                                       () => d.materi.add(Materi('', ''))),
                                 ),
                                 const SizedBox(height: 16),
-                                PrimaryButton('Simpan Perubahan', onTap: _save),
+                                PrimaryButton(
+                                  _saving ? 'Menyimpan...' : 'Simpan Perubahan',
+                                  onTap: _saving ? null : _save,
+                                ),
                               ],
                             ),
                             PageBody(
                               padding:
                                   const EdgeInsets.fromLTRB(20, 16, 20, 24),
                               children: [
+                                Text(
+                                  'Perubahan baru tersimpan ke database setelah '
+                                  'menekan "Simpan Perubahan".',
+                                  style: AppText.caption(),
+                                ),
+                                const SizedBox(height: 14),
                                 for (var i = 0; i < d.quiz.length; i++)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 12),

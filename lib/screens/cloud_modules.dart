@@ -18,6 +18,13 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
   final ModulService service = ModulService();
 
   bool sedangMigrasi = false;
+  
+  void _info(String pesan) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(pesan)),
+    );
+  }
 
   // FORM TAMBAH DAN EDIT MODUL
   Future<void> bukaForm({
@@ -33,6 +40,10 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
 
     bool sedangMenyimpan = false;
 
+    String? errorJudul;
+    String? errorForm;
+    String? pesanSukses;
+
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -45,7 +56,15 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
                 TextField(
                   controller: titleController,
                   maxLength: 100,
-                  decoration: const InputDecoration(labelText: 'Judul Modul'),
+                  onChanged: (_) {
+                    if (errorJudul != null) {
+                      setDialogState(() => errorJudul = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Judul Modul',
+                    errorText: errorJudul,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -56,6 +75,15 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
                     labelText: 'Deskripsi Modul',
                   ),
                 ),
+                if (errorForm != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    errorForm!,
+                    style: TextStyle(
+                      color: Theme.of(dialogContext).colorScheme.error,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -73,10 +101,16 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
 
                       final description = descriptionController.text.trim();
 
-                      if (title.isEmpty) return;
+                      if (title.isEmpty) {
+                        setDialogState(() {
+                          errorJudul = 'Judul modul wajib diisi.';
+                        });
+                        return;
+                      }
 
                       setDialogState(() {
                         sedangMenyimpan = true;
+                        errorForm = null;
                       });
 
                       try {
@@ -93,6 +127,11 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
                           );
                         }
 
+                        pesanSukses = id == null
+                            ? 'Modul ditambahkan sebagai Draft. Isi materi & '
+                                'kuis lewat menu ⋮, lalu publikasikan.'
+                            : 'Judul dan deskripsi modul diperbarui.';
+
                         if (dialogContext.mounted) {
                           Navigator.pop(dialogContext);
                         }
@@ -101,11 +140,8 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
 
                         setDialogState(() {
                           sedangMenyimpan = false;
+                          errorForm = 'Gagal menyimpan: ${pesanError(e)}';
                         });
-
-                        ScaffoldMessenger.of(dialogContext).showSnackBar(
-                          SnackBar(content: Text('Gagal menyimpan: $e')),
-                        );
                       }
                     },
               child: const Text('Simpan'),
@@ -114,6 +150,9 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
         ),
       ),
     );
+
+    final pesan = pesanSukses;
+    if (pesan != null) _info(pesan);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       titleController.dispose();
@@ -147,22 +186,31 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
 
     try {
       await service.hapusModul(id);
+      _info('Modul berhasil dihapus.');
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Gagal menghapus: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menghapus: ${pesanError(e)}')),
+      );
     }
   }
 
   Future<void> ubahPublikasi(String id, bool published) async {
     try {
       await service.ubahPublikasi(id: id, published: published);
+      _info(
+        published
+            ? 'Modul dipublikasikan dan sekarang terlihat oleh user.'
+            : 'Modul dijadikan draft dan disembunyikan dari user.',
+      );
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengubah status publikasi: $e')),
+        SnackBar(
+          content: Text('Gagal mengubah status publikasi: ${pesanError(e)}'),
+        ),
       );
     }
   }
@@ -217,7 +265,7 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Migrasi gagal: $e')));
+          .showSnackBar(SnackBar(content: Text('Migrasi gagal: ${pesanError(e)}')));
     } finally {
       if (mounted) {
         setState(() {

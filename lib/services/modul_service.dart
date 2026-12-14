@@ -1,5 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Kesalahan validasi yang pesannya aman ditampilkan langsung ke admin.
+class ModulValidationException implements Exception {
+  final String message;
+  ModulValidationException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// Mengubah error teknis menjadi pesan yang mudah dipahami admin.
+String pesanError(Object e) {
+  if (e is ModulValidationException) return e.message;
+  if (e is FirebaseException) {
+    switch (e.code) {
+      case 'permission-denied':
+        return 'Akun ini tidak punya izin admin untuk aksi tersebut.';
+      case 'unavailable':
+      case 'network-request-failed':
+        return 'Koneksi internet bermasalah. Coba lagi.';
+      case 'not-found':
+        return 'Data tidak ditemukan. Mungkin sudah dihapus.';
+    }
+  }
+  if (e is FormatException) return e.message;
+  return 'Terjadi kesalahan. Coba lagi.';
+}
+
 class ModulService {
   ModulService({FirebaseFirestore? db})
       : _db = db ?? FirebaseFirestore.instance;
@@ -27,8 +54,28 @@ class ModulService {
       'title': title.trim(),
       'description': description.trim(),
       'published': false,
+      'order': await _nextOrder(), 
       'createdAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  /// Urutan berikutnya = order terbesar yang ada + 1. Modul lama tanpa field
+  /// `order` memakai angka dari ID bawaan (modul-01 dst.); selain itu diabaikan.
+  Future<int> _nextOrder() async {
+    final snapshot = await _moduls.get();
+    var highest = 0;
+    for (final doc in snapshot.docs) {
+      final order = doc.data()['order'];
+      int? value;
+      if (order is num) {
+        value = order.toInt();
+      } else {
+        final match = RegExp(r'^modul-(\d+)$').firstMatch(doc.id);
+        if (match != null) value = int.parse(match.group(1)!);
+      }
+      if (value != null && value > highest) highest = value;
+    }
+    return highest + 1;
   }
 
   // UPDATE: memperbarui modul
