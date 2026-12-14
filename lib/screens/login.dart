@@ -1,4 +1,3 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -58,18 +57,17 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         (route) => false,
       );
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException {
       if (!mounted) return;
 
       setState(() => _error = true);
-
-      debugPrint('Firebase login error: ${e.code}');
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Terjadi kesalahan: $e'),
+        const SnackBar(
+          content: Text(
+              'Terjadi kesalahan. Periksa koneksi internet dan coba lagi.'),
         ),
       );
     } finally {
@@ -90,7 +88,6 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const LogoLockup(),
                 const SizedBox(height: 56),
-
                 Text(
                   'Selamat datang!',
                   style: AppText.base(
@@ -98,16 +95,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     weight: FontWeight.w700,
                   ),
                 ),
-
                 const SizedBox(height: 14),
-
                 Text(
                   'Langkah kecil untuk saling mengerti. Masuk untuk melanjutkan belajar BISINDO.',
                   style: AppText.bodyText(size: 16),
                 ),
-
                 const SizedBox(height: 28),
-
                 if (_error) ...[
                   Container(
                     padding: const EdgeInsets.all(16),
@@ -139,7 +132,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 22),
                 ],
-
                 AppField(
                   label: 'Alamat email',
                   hint: 'Masukkan alamat email',
@@ -147,9 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   error: _error,
                   keyboardType: TextInputType.emailAddress,
                 ),
-
                 const SizedBox(height: 22),
-
                 AppField(
                   label: 'Kata sandi',
                   hint: 'Masukkan kata sandi',
@@ -157,6 +147,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   error: _error,
                   obscure: _obscure,
                   suffix: IconButton(
+                    tooltip: _obscure
+                        ? 'Tampilkan kata sandi'
+                        : 'Sembunyikan kata sandi',
                     onPressed: () {
                       setState(() => _obscure = !_obscure);
                     },
@@ -168,30 +161,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 22),
-
                 Align(
                   alignment: Alignment.centerRight,
-                  child: GestureDetector(
-                    onTap: () {},
+                  child: TextButton(
+                    onPressed: () {},
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.padded,
+                      visualDensity: VisualDensity.standard,
+                    ),
                     child: Text(
                       'Lupa kata sandi?',
                       style: AppText.link(size: 14),
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 14),
-
                 PrimaryButton(
                   _loading ? 'Sedang masuk...' : 'Masuk Sekarang',
                   trailing: Icons.arrow_forward,
                   onTap: _loading ? null : _submit,
                 ),
-
                 const SizedBox(height: 22),
-
                 Center(
                   child: Text.rich(
                     TextSpan(
@@ -215,9 +208,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 40),
-
                 Row(
                   children: [
                     const Icon(

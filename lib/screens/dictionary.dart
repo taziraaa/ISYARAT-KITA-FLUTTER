@@ -45,7 +45,23 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         const SizedBox(height: 4),
         Text('Temukan kosakata, pahami isyaratnya.',
             style: AppText.bodyText(size: 15)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Image.asset(
+            'assets/modules/kamus_abjad.png',
+            width: double.infinity,
+            height: 116,
+            fit: BoxFit.cover,
+            semanticLabel: 'Ilustrasi indeks abjad A sampai Z',
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Pilih huruf A–Z untuk melihat aset visual yang tersedia.',
+          style: AppText.caption(),
+        ),
+        const SizedBox(height: 16),
         _SearchField(
           controller: _controller,
           onChanged: (_) => setState(() {}),
@@ -216,7 +232,9 @@ class _LetterTile extends StatelessWidget {
         return InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
             decoration: BoxDecoration(
               color: selected ? AppColors.primary : Colors.white,
               borderRadius: BorderRadius.circular(14),
@@ -243,6 +261,7 @@ class _LetterTile extends StatelessWidget {
                       else if (path != null && !isVideo)
                         Image.asset(
                           path,
+                          semanticLabel: 'Gambar isyarat BISINDO',
                           fit: BoxFit.contain,
                           errorBuilder: (_, __, ___) =>
                               _letterFallback(),

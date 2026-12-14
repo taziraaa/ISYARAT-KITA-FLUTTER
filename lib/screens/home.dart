@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../components/firebase_progress_card.dart';
 import '../main.dart';
+import '../services/modul_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'lesson.dart';
@@ -31,9 +32,7 @@ class HomeScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      return const Center(
-        child: Text('Silakan login terlebih dahulu.'),
-      );
+      return const Center(child: Text('Silakan login terlebih dahulu.'));
     }
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -43,15 +42,11 @@ class HomeScreen extends StatelessWidget {
           .snapshots(),
       builder: (context, userSnapshot) {
         if (userSnapshot.hasError) {
-          return const Center(
-            child: Text('Gagal memuat profil pengguna.'),
-          );
+          return const Center(child: Text('Gagal memuat profil pengguna.'));
         }
 
         if (!userSnapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
         }
 
         final nama =
@@ -64,18 +59,16 @@ class HomeScreen extends StatelessWidget {
           stream: FirebaseFirestore.instance.collection('moduls').snapshots(),
           builder: (context, modulSnapshot) {
             if (modulSnapshot.hasError) {
-              return const Center(
-                child: Text('Gagal memuat daftar modul.'),
-              );
+              return const Center(child: Text('Gagal memuat daftar modul.'));
             }
 
             if (!modulSnapshot.hasData) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
+              return const Center(child: CircularProgressIndicator());
             }
 
-            final documents = modulSnapshot.data!.docs.toList();
+            final documents = modulSnapshot.data!.docs
+                .where((doc) => ModulService.isPublished(doc.data()))
+                .toList();
 
             // Modul bawaan tampil lebih dahulu
             documents.sort((a, b) {
@@ -112,22 +105,16 @@ class HomeScreen extends StatelessWidget {
               builder: (context, progressSnapshot) {
                 if (progressSnapshot.hasError) {
                   return const Center(
-                    child: Text(
-                      'Gagal memuat progres belajar.',
-                    ),
+                    child: Text('Gagal memuat progres belajar.'),
                   );
                 }
 
                 if (!progressSnapshot.hasData) {
-                  return const Center(
-                    child: CircularProgressIndicator(),
-                  );
+                  return const Center(child: CircularProgressIndicator());
                 }
 
                 final sudahDikerjakan = progressSnapshot.data!.docs
-                    .where(
-                      (doc) => doc.data()['lastScore'] is num,
-                    )
+                    .where((doc) => doc.data()['lastScore'] is num)
                     .map((doc) => doc.id)
                     .toSet();
 
@@ -158,17 +145,10 @@ class _HomeContent extends StatelessWidget {
     required this.sudahDikerjakan,
   });
 
-  void _bukaModul(
-    BuildContext context,
-    _HomeModule modul,
-  ) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => LessonScreen(
-          moduleId: modul.id,
-        ),
-      ),
-    );
+  void _bukaModul(BuildContext context, _HomeModule modul) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => LessonScreen(moduleId: modul.id)));
   }
 
   @override
@@ -197,31 +177,30 @@ class _HomeContent extends StatelessWidget {
         .take(2)
         .toList();
 
-    final jumlahDikerjakan = daftarModul
-        .where(
-          (modul) => sudahDikerjakan.contains(modul.id),
-        )
-        .length;
+    final jumlahDikerjakan =
+        daftarModul.where((modul) => sudahDikerjakan.contains(modul.id)).length;
 
     final nomorAktif =
         modulAktif == null ? 0 : daftarModul.indexOf(modulAktif) + 1;
 
     return PageBody(
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        14,
-        20,
-        24,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
       children: [
         // HEADER
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const LogoLockup(),
-            GestureDetector(
-              onTap: () => MainShell.goToTab(context, 3),
-              child: const AvatarCircle(
+            IconButton(
+              tooltip: 'Buka profil',
+              onPressed: () => MainShell.goToTab(context, 3),
+              constraints: const BoxConstraints(
+                minWidth: 48,
+                minHeight: 48,
+              ),
+              visualDensity: VisualDensity.standard,
+              padding: const EdgeInsets.all(2),
+              icon: const AvatarCircle(
                 size: 44,
                 iconSize: 32,
                 ring: true,
@@ -234,27 +213,18 @@ class _HomeContent extends StatelessWidget {
 
         Text(
           'Selamat datang, $namaDepan',
-          style: AppText.base(
-            size: 15,
-            color: AppColors.body,
-          ),
+          style: AppText.base(size: 15, color: AppColors.body),
         ),
 
         const SizedBox(height: 6),
 
-        Text(
-          'Yuk, belajar lagi!',
-          style: AppText.h2(),
-        ),
+        Text('Yuk, belajar lagi!', style: AppText.h2()),
 
         const SizedBox(height: 6),
 
         Text(
           'Satu isyarat, selangkah lebih dekat.',
-          style: AppText.base(
-            size: 14,
-            color: AppColors.body,
-          ),
+          style: AppText.base(size: 14, color: AppColors.body),
         ),
 
         const SizedBox(height: 20),
@@ -268,12 +238,7 @@ class _HomeContent extends StatelessWidget {
         if (modulAktif != null)
           TintCard(
             radius: 18,
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              16,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -281,16 +246,12 @@ class _HomeContent extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(
-                        left: 10,
-                      ),
+                      padding: const EdgeInsets.only(left: 10),
                       child: Text(
                         semuaDikerjakan
                             ? 'BELAJAR KEMBALI'
                             : 'REKOMENDASI BELAJAR',
-                        style: AppText.eyebrow(
-                          color: AppColors.primary,
-                        ),
+                        style: AppText.eyebrow(color: AppColors.primary),
                       ),
                     ),
                     const Icon(
@@ -302,9 +263,7 @@ class _HomeContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Padding(
-                  padding: const EdgeInsets.only(
-                    left: 4,
-                  ),
+                  padding: const EdgeInsets.only(left: 4),
                   child: Text(
                     'MODUL $nomorAktif',
                     style: AppText.base(
@@ -317,22 +276,15 @@ class _HomeContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Padding(
-                  padding: const EdgeInsets.only(
-                    left: 4,
-                  ),
+                  padding: const EdgeInsets.only(left: 4),
                   child: Text(
                     modulAktif.title,
-                    style: AppText.base(
-                      size: 22,
-                      weight: FontWeight.w700,
-                    ),
+                    style: AppText.base(size: 22, weight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Padding(
-                  padding: const EdgeInsets.only(
-                    left: 4,
-                  ),
+                  padding: const EdgeInsets.only(left: 4),
                   child: Text(
                     modulAktif.description.isEmpty
                         ? 'Pelajari materi BISINDO '
@@ -349,10 +301,7 @@ class _HomeContent extends StatelessWidget {
                 PrimaryButton(
                   semuaDikerjakan ? 'Ulangi Belajar' : 'Lanjutkan Belajar',
                   trailing: Icons.arrow_forward,
-                  onTap: () => _bukaModul(
-                    context,
-                    modulAktif!,
-                  ),
+                  onTap: () => _bukaModul(context, modulAktif!),
                 ),
               ],
             ),
@@ -370,12 +319,15 @@ class _HomeContent extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Modul belajarmu',
-              style: AppText.section(),
-            ),
-            GestureDetector(
-              onTap: () => MainShell.goToTab(context, 1),
+            Text('Modul belajarmu', style: AppText.section()),
+            TextButton(
+              onPressed: () => MainShell.goToTab(context, 1),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                tapTargetSize: MaterialTapTargetSize.padded,
+                visualDensity: VisualDensity.standard,
+              ),
               child: Text(
                 'Lihat semua',
                 style: AppText.link(),
@@ -404,13 +356,8 @@ class _HomeContent extends StatelessWidget {
                   child: _MiniModuleCard(
                     modul: modulLain[k],
                     number: daftarModul.indexOf(modulLain[k]) + 1,
-                    sudahDikerjakan: sudahDikerjakan.contains(
-                      modulLain[k].id,
-                    ),
-                    onTap: () => _bukaModul(
-                      context,
-                      modulLain[k],
-                    ),
+                    sudahDikerjakan: sudahDikerjakan.contains(modulLain[k].id),
+                    onTap: () => _bukaModul(context, modulLain[k]),
                   ),
                 ),
               ],
@@ -485,10 +432,7 @@ class _MiniModuleCard extends StatelessWidget {
               sudahDikerjakan ? 'Kuis sudah dikerjakan' : 'Belum dikerjakan',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.base(
-                size: 12,
-                color: AppColors.body,
-              ),
+              style: AppText.base(size: 12, color: AppColors.body),
             ),
           ],
         ),

@@ -1,5 +1,10 @@
+import 'dart:typed_data';
+import '../services/module_media.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+
+import '../asset_video_player.dart';
+import '../services/modul_service.dart';
 import 'cloud_quiz.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -8,11 +13,8 @@ class LessonScreen extends StatelessWidget {
   final String? moduleId;
   final int? moduleIndex;
 
-  const LessonScreen({
-    super.key,
-    this.moduleId,
-    this.moduleIndex,
-  }) : assert(
+  const LessonScreen({super.key, this.moduleId, this.moduleIndex})
+      : assert(
           moduleId != null || moduleIndex != null,
           'Harus mengisi moduleId atau moduleIndex',
         );
@@ -39,37 +41,33 @@ class LessonScreen extends StatelessWidget {
                 builder: (context, modulSnapshot) {
                   if (modulSnapshot.hasError) {
                     return const Center(
-                      child: Text(
-                        'Gagal memuat data modul.',
-                      ),
+                      child: Text('Gagal memuat data modul.'),
                     );
                   }
 
                   if (!modulSnapshot.hasData) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
+                    return const Center(child: CircularProgressIndicator());
                   }
 
                   final modulData = modulSnapshot.data!.data();
 
                   if (modulData == null) {
+                    return const Center(child: Text('Modul tidak ditemukan.'));
+                  }
+
+                  if (!ModulService.isPublished(modulData)) {
                     return const Center(
-                      child: Text(
-                        'Modul tidak ditemukan.',
-                      ),
+                      child: Text('Modul ini belum dipublikasikan.'),
                     );
                   }
 
                   final judul = modulData['title']?.toString() ?? 'Modul';
 
                   final deskripsi = modulData['description']?.toString() ?? '';
+                  final coverAsset = modulData['coverAsset']?.toString();
 
                   return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: modulRef
-                        .collection('materi')
-                        .orderBy('order')
-                        .snapshots(),
+                    stream: modulRef.collection('materi').snapshots(),
                     builder: (context, materiSnapshot) {
                       if (materiSnapshot.hasError) {
                         return Center(
@@ -81,20 +79,28 @@ class LessonScreen extends StatelessWidget {
                       }
 
                       if (!materiSnapshot.hasData) {
-                        return const Center(
-                          child: CircularProgressIndicator(),
-                        );
+                        return const Center(child: CircularProgressIndicator());
                       }
 
-                      final daftarMateri = materiSnapshot.data!.docs;
+                      final daftarMateri = [...materiSnapshot.data!.docs]
+                        ..sort((a, b) {
+                          int orderOf(
+                            QueryDocumentSnapshot<Map<String, dynamic>> doc,
+                          ) {
+                            final order = doc.data()['order'];
+                            if (order is num) return order.toInt();
+                            final match = RegExp(r'(?:materi-)?(\d+)$')
+                                .firstMatch(doc.id);
+                            return match == null
+                                ? 9999
+                                : int.parse(match.group(1)!);
+                          }
+
+                          return orderOf(a).compareTo(orderOf(b));
+                        });
 
                       return PageBody(
-                        padding: const EdgeInsets.fromLTRB(
-                          20,
-                          0,
-                          20,
-                          24,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                         children: [
                           Align(
                             alignment: Alignment.centerLeft,
@@ -118,13 +124,21 @@ class LessonScreen extends StatelessWidget {
 
                           const SizedBox(height: 14),
 
-                          Text(
-                            deskripsi,
-                            style: AppText.bodyText(
-                              size: 15,
+                          Text(deskripsi, style: AppText.bodyText(size: 15)),
+                          if (coverAsset != null && coverAsset.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Image.asset(
+                                coverAsset,
+                                width: double.infinity,
+                                height: 190,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    const SizedBox.shrink(),
+                              ),
                             ),
-                          ),
-
+                          ],
                           const SizedBox(height: 20),
 
                           OutlinedCard(
@@ -163,12 +177,16 @@ class LessonScreen extends StatelessWidget {
                           for (var i = 0; i < daftarMateri.length; i++)
                             _MateriSection(
                               number: i + 1,
+                              images: decodeModuleImages(daftarMateri[i].data()['images']),
                               title:
                                   daftarMateri[i].data()['title']?.toString() ??
                                       '',
                               body:
                                   daftarMateri[i].data()['body']?.toString() ??
                                       '',
+                              assetPath: daftarMateri[i]
+                                  .data()['assetPath']
+                                  ?.toString(),
                             ),
 
                           const SizedBox(height: 20),
@@ -182,8 +200,7 @@ class LessonScreen extends StatelessWidget {
 
                           const SizedBox(height: 20),
 
-                          // Tombol kuis akan dihubungkan
-                          // pada tahap berikutnya.
+                          // Kuis mengambil soal dari subkoleksi Firestore modul ini.
                           PrimaryButton(
                             'Kuis Pembelajaran',
                             trailing: Icons.arrow_forward,
@@ -216,11 +233,15 @@ class _MateriSection extends StatelessWidget {
   final int number;
   final String title;
   final String body;
+  final String? assetPath;
+  final List<Uint8List> images;
 
   const _MateriSection({
     required this.number,
     required this.title,
     required this.body,
+    this.assetPath,
+    this.images = const [],
   });
 
   @override
@@ -235,25 +256,30 @@ class _MateriSection extends StatelessWidget {
           children: [
             Text(
               'MATERI $number',
-              style: AppText.eyebrow(
-                color: AppColors.primary,
-              ),
+              style: AppText.eyebrow(color: AppColors.primary),
             ),
             const SizedBox(height: 10),
-            Text(
-              title,
-              style: AppText.base(
-                size: 20,
-                weight: FontWeight.w700,
+            Text(title, style: AppText.base(size: 20, weight: FontWeight.w700)),
+            if (assetPath != null && assetPath!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: assetPath!.toLowerCase().endsWith('.mp4')
+                    ? AssetVideoPlayer(assetPath: assetPath!)
+                    : Image.asset(
+                        assetPath!,
+                        width: double.infinity,
+                        height: 150,
+                        fit: BoxFit.cover,
+                        semanticLabel: 'Ilustrasi $title',
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
               ),
-            ),
+            ],
             const SizedBox(height: 12),
-            Text(
-              body,
-              style: AppText.bodyText(
-                size: 15,
-              ),
-            ),
+            for (final bytes in images)
+              Padding(padding: const EdgeInsets.only(bottom: 8), child: Image.memory(bytes, height: 220, width: double.infinity, fit: BoxFit.contain, semanticLabel: 'Ilustrasi $title', errorBuilder: (_, __, ___) => const Text('Gambar tidak dapat dimuat'))),
+            Text(body, style: AppText.bodyText(size: 15)),
           ],
         ),
       ),

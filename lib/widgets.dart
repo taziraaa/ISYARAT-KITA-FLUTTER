@@ -22,8 +22,19 @@ class LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.24),
-        child: Image.asset('assets/Logo/logo_mark.png',
-            width: size, height: size, fit: BoxFit.cover),
+        child: Container(
+          width: size,
+          height: size,
+          padding: EdgeInsets.all(size * 0.08),
+          color: AppColors.tint,
+          child: Image.asset(
+            'assets/Logo/logo_mark.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            semanticLabel: 'Logo IsyaratKita',
+          ),
+        ),
       );
 }
 
@@ -65,11 +76,17 @@ class BackHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
         child: Row(
           children: [
-            InkResponse(
-              onTap: () => Navigator.of(context).maybePop(),
-              radius: 24,
-              child:
-                  const Icon(Icons.arrow_back, size: 24, color: AppColors.ink),
+            Semantics(
+              button: true,
+              label: 'Kembali',
+              child: InkResponse(
+                onTap: () => Navigator.of(context).maybePop(),
+                radius: 24,
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Icon(Icons.arrow_back, size: 24, color: AppColors.ink),
+                ),
+              ),
             ),
             const SizedBox(width: 28),
             Expanded(child: Text(title, style: AppText.appBar())),
@@ -376,7 +393,7 @@ class AppField extends StatelessWidget {
           cursorColor: AppColors.primary,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppText.base(size: 15, color: AppColors.muted),
+            hintStyle: AppText.base(size: 15, color: AppColors.body),
             filled: true,
             fillColor: AppColors.field,
             suffixIcon: suffix,
@@ -421,32 +438,39 @@ class AppBottomNav extends StatelessWidget {
                 final sel = i == index;
                 final (icon, label) = _items[i];
                 return Expanded(
-                  child: InkWell(
-                    onTap: () => onTap(i),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 58,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: sel ? AppColors.tint : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(icon,
-                              size: 24,
-                              color:
-                                  sel ? AppColors.primary : AppColors.navIcon),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(label,
-                            style: AppText.base(
-                                size: 12,
-                                weight: sel ? FontWeight.w700 : FontWeight.w500,
+                  child: Semantics(
+                    button: true,
+                    selected: sel,
+                    label: label,
+                    child: InkWell(
+                      onTap: () => onTap(i),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 58,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: sel ? AppColors.tint : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(icon,
+                                size: 24,
                                 color: sel
                                     ? AppColors.primary
-                                    : AppColors.navIcon)),
-                      ],
+                                    : AppColors.navIcon),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(label,
+                              style: AppText.base(
+                                  size: 12,
+                                  weight:
+                                      sel ? FontWeight.w700 : FontWeight.w500,
+                                  color: sel
+                                      ? AppColors.primary
+                                      : AppColors.navIcon)),
+                        ],
+                      ),
                     ),
                   ),
                 );

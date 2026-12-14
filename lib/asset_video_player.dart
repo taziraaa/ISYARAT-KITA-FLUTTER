@@ -19,6 +19,7 @@ class _AssetVideoPlayerState extends State<AssetVideoPlayer> {
   bool _ready = false;
   String? _error;
   bool _busy = false;
+  bool _playing = false;
 
   @override
   void initState() {
@@ -29,24 +30,27 @@ class _AssetVideoPlayerState extends State<AssetVideoPlayer> {
   }
 
   void _videoListener() {
-    if (mounted) setState(() {});
+    final playing = _controller.value.isPlaying;
+    if (mounted && playing != _playing) {
+      setState(() => _playing = playing);
+    }
   }
 
   Future<void> _initialize() async {
     try {
       await _controller.initialize();
+      if (!mounted) return;
       await _controller.setLooping(true);
 
       if (mounted) {
         setState(() => _ready = true);
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _error = 'Video gagal dimuat.\nPeriksa format dan aset video.';
         });
       }
-      debugPrint('Video initialization error: $e');
     }
   }
 
@@ -61,8 +65,7 @@ class _AssetVideoPlayerState extends State<AssetVideoPlayer> {
       } else {
         await _controller.play();
       }
-    } catch (e) {
-      debugPrint('Video playback error: $e');
+    } catch (_) {
 
       if (mounted) {
         setState(() {
@@ -112,7 +115,7 @@ class _AssetVideoPlayerState extends State<AssetVideoPlayer> {
           child: VideoPlayer(_controller),
         ),
         IconButton(
-          tooltip: _controller.value.isPlaying ? 'Pause' : 'Play',
+          tooltip: _controller.value.isPlaying ? 'Jeda video' : 'Putar video',
           iconSize: 42,
           onPressed: _busy ? null : _togglePlayback,
           icon: _busy

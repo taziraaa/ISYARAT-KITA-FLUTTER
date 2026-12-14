@@ -1,7 +1,7 @@
 name: isyarat_kita
 description: IsyaratKita - belajar BISINDO (Bahasa Isyarat Indonesia).
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -19,10 +19,15 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   flutter_lints: ^4.0.0
+  fake_cloud_firestore: ^4.5.0
+  firebase_auth_mocks: ^0.16.0
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
     - assets/Logo/
+    - assets/modules/
