@@ -15,6 +15,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _obscure = true;
   bool _loading = false;
 
   @override
@@ -22,6 +24,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
@@ -35,8 +38,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final email = _email.text.trim();
     final password = _password.text;
 
-    if (name.isEmpty || email.isEmpty || password.length < 6) {
-      _show('Isi semua kolom. Kata sandi minimal 6 karakter.');
+    final emailOk = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+    final passOk = password.length >= 8 &&
+        RegExp(r'[A-Za-z]').hasMatch(password) &&
+        RegExp(r'\d').hasMatch(password);
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty) {
+      _show('Isi semua kolom.');
+      return;
+    }
+    if (!emailOk) {
+      _show('Format email tidak valid.');
+      return;
+    }
+    if (!passOk) {
+      _show('Kata sandi minimal 8 karakter, berisi huruf dan angka.');
+      return;
+    }
+    if (password != _confirm.text) {
+      _show('Konfirmasi kata sandi tidak sama.');
       return;
     }
 
@@ -107,9 +127,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 22),
                       AppField(
                         label: 'Kata sandi',
-                        hint: 'Minimal 6 karakter',
+                        hint: 'Minimal 8 karakter, huruf dan angka',
                         controller: _password,
-                        obscure: true,
+                        obscure: _obscure,
+                        suffix: IconButton(
+                          tooltip: _obscure
+                              ? 'Tampilkan kata sandi'
+                              : 'Sembunyikan kata sandi',
+                          onPressed: () =>
+                              setState(() => _obscure = !_obscure),
+                          icon: Icon(
+                            _obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      AppField(
+                        label: 'Konfirmasi kata sandi',
+                        hint: 'Ketik ulang kata sandi',
+                        controller: _confirm,
+                        obscure: _obscure,
                       ),
                       const SizedBox(height: 28),
                       PrimaryButton(

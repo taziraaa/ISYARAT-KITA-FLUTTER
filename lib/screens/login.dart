@@ -78,6 +78,32 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+    void _snack(String message) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(message)));
+
+    Future<void> _forgotPassword() async {
+      final email = _email.text.trim();
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+        _snack('Isi alamat email yang valid di kolom email dulu.');
+        return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'network-request-failed') {
+        _snack('Tidak ada koneksi internet. Coba lagi.');
+        return;
+      }
+      // Kode lain sengaja diabaikan agar tidak membocorkan
+      // email mana yang terdaftar.
+    }
+
+    if (!mounted) return;
+    _snack('Jika email terdaftar, tautan reset kata sandi sudah dikirim.');
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.white,
@@ -166,7 +192,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: _forgotPassword,
                     style: TextButton.styleFrom(
                       minimumSize: const Size(48, 48),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
