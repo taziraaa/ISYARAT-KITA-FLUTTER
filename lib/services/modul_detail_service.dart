@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../admin/admin_data.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'module_media.dart';
 
 class ModulDetailService {
@@ -50,6 +51,7 @@ class ModulDetailService {
           item['body']?.toString() ?? '',
           assetPath: item['assetPath']?.toString(),
           images: decodeModuleImages(item['images']),
+          youtubeUrl: item['youtubeUrl']?.toString(),
         ),
       );
     }
@@ -127,6 +129,13 @@ class ModulDetailService {
         throw const FormatException('Maksimal dua gambar per materi; video gunakan aset bawaan.');
       }
     }
+    for (final m in modul.materi) {
+      final url = m.youtubeUrl?.trim() ?? '';
+      if (url.isNotEmpty &&
+          YoutubePlayerController.convertUrlToId(url) == null) {
+        throw FormatException('Link YouTube tidak valid: ${m.title}');
+      }
+    }
     if (modul.cover != null || modul.quiz.any((q) => q.options.any((o) => o.image != null))) {
       throw const FormatException('Gunakan gambar pada materi atau pertanyaan, bukan pilihan jawaban.');
     }
@@ -186,6 +195,9 @@ class ModulDetailService {
       };
       if (m.assetPath != null && m.assetPath!.trim().isNotEmpty) {
         materiData['assetPath'] = m.assetPath!.trim();
+      }
+      if (m.youtubeUrl != null && m.youtubeUrl!.trim().isNotEmpty) {
+        materiData['youtubeUrl'] = m.youtubeUrl!.trim();
       }
       batch.set(materiRef.doc(id), materiData);
     }

@@ -780,6 +780,7 @@ class _ModulEditorState extends State<ModulEditor> {
   }
 
   Widget _materiCard(Materi m) => Padding(
+        key: ObjectKey(m),
         padding: const EdgeInsets.only(bottom: 14),
         child: OutlinedCard(
           radius: 14,
@@ -811,6 +812,9 @@ class _ModulEditorState extends State<ModulEditor> {
                 (value) => setState(() => m.assetPath = value),
                 includeVideos: true,
               ),
+              const SizedBox(height: 12),
+              _fld('Link YouTube (opsional)', m.youtubeUrl ?? '',
+                  (v) => m.youtubeUrl = v, hint: 'https://youtu.be/...'),
               for (final bytes in m.images)
                 Row(children: [Expanded(child: Image.memory(bytes, height: 120, fit: BoxFit.contain)),
                   IconButton(tooltip: 'Hapus gambar', icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => m.images.remove(bytes)))]),

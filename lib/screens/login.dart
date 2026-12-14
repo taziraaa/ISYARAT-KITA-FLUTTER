@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../cloud_auth_gate.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'register.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -186,28 +187,34 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 22),
                 Center(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: 'Belum punya akun? ',
-                          style: AppText.base(
-                            size: 15,
-                            color: AppColors.body,
-                          ),
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const RegisterScreen(),
                         ),
-                        TextSpan(
-                          text: 'Daftar Gratis',
-                          style: AppText.base(
-                            size: 15,
-                            weight: FontWeight.w700,
-                            color: AppColors.primary,
+                      );
+                    },
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Belum punya akun? ',
+                            style: AppText.base(size: 15, color: AppColors.body),
                           ),
-                        ),
-                      ],
+                          TextSpan(
+                            text: 'Daftar Gratis',
+                            style: AppText.base(
+                              size: 15,
+                              weight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                ), 
                 const SizedBox(height: 40),
                 Row(
                   children: [

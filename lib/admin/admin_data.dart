@@ -33,12 +33,14 @@ class Materi {
   String? assetPath;
   List<Uint8List> images;
   List<String> videos; // nama file video
+  String? youtubeUrl;
   Materi(this.title, this.body,
-      {this.assetPath, List<Uint8List>? images, List<String>? videos})
+      {this.assetPath, this.youtubeUrl, List<Uint8List>? images, List<String>? videos})
       : images = images ?? [],
         videos = videos ?? [];
   Materi copy() => Materi(title, body,
-      assetPath: assetPath, images: [...images], videos: [...videos]);
+      assetPath: assetPath, youtubeUrl: youtubeUrl,
+      images: [...images], videos: [...videos]);
 }
 
 class Modul {

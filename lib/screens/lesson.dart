@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../asset_video_player.dart';
+import '../components/youtube_video.dart';
 import '../services/modul_service.dart';
 import 'cloud_quiz.dart';
 import '../theme.dart';
@@ -187,6 +188,9 @@ class LessonScreen extends StatelessWidget {
                               assetPath: daftarMateri[i]
                                   .data()['assetPath']
                                   ?.toString(),
+                                  youtubeUrl: daftarMateri[i]
+                                    .data()['youtubeUrl']
+                                    ?.toString(),
                             ),
 
                           const SizedBox(height: 20),
@@ -234,6 +238,7 @@ class _MateriSection extends StatelessWidget {
   final String title;
   final String body;
   final String? assetPath;
+  final String? youtubeUrl;
   final List<Uint8List> images;
 
   const _MateriSection({
@@ -241,6 +246,7 @@ class _MateriSection extends StatelessWidget {
     required this.title,
     required this.body,
     this.assetPath,
+    this.youtubeUrl,
     this.images = const [],
   });
 
@@ -275,6 +281,10 @@ class _MateriSection extends StatelessWidget {
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
               ),
+            ],
+            if (youtubeUrl != null && youtubeUrl!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              YoutubeVideo(key: ValueKey(youtubeUrl), url: youtubeUrl!),
             ],
             const SizedBox(height: 12),
             for (final bytes in images)
