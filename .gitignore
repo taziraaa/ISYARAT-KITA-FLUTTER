@@ -50,3 +50,5 @@ app.*.map.json
 android/key.properties
 *.jks
 *.keystore
+# Machine-specific Android/Flutter SDK paths
+android/local.properties

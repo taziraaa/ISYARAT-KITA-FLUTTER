@@ -1,0 +1,7 @@
+# Revisi fitur media
+- Admin > Kelola Modul > Edit Modul > Materi > Tambah gambar materi; maksimal dua gambar 300 KB masing-masing. Kuis > Tambah/Edit Soal > Pilih gambar soal. Simpan soal lalu simpan modul. Gambar tersimpan sebagai base64 di dokumen Firestore, tanpa Firebase Storage. Rules harus mengizinkan field images dan image untuk admin; jangan membuka write ke user.
+- User membuka modul terpublikasi, melihat gambar materi dan kuis. Pilihan jawaban tetap teks. Video tetap aset bawaan.
+- Seed lima modul kini berisi 20 materi dan 30 soal. Tombol Siapkan 5 Modul Bawaan hanya mengisi subkoleksi kosong, tidak menimpa konten lama. Untuk modul yang sudah terisi, tambahkan materi latihan dan soal dari lib/services/migrasi_modul_service.dart secara manual. Jangan hapus data produksi.
+- Uji flutter pub get, flutter analyze, flutter test, flutter run pada HP. Uji admin tambah/edit/hapus gambar, simpan, buka ulang, login user, buka materi, jawab kuis dan cek progres. Uji akun user tidak dapat menulis konten. Tidak ada hasil uji runtime untuk revisi ini.
+- Release: gunakan keystore milik sendiri dan isi android/key.properties mengikuti contoh. Jangan kirim password/keystore. Jalankan flutter build apk --release dan flutter build appbundle --release.
+- Kamus admin masih memakai penyimpanan lokal sementara; belum disinkronkan ke Firebase. Login, profil, progres, rules produksi belum diverifikasi end-to-end. Deprecation material.dart pada SDK pengguna belum dimigrasikan.

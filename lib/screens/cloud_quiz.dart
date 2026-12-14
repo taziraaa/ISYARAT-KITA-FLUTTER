@@ -1,56 +1,24 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/progress_service.dart';
+import '../services/quiz_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-// MODEL SOAL ONLINE
-class OnlineQuestion {
-  final String text;
-  final List<String> options;
-  final int correct;
-
-  OnlineQuestion({
-    required this.text,
-    required this.options,
-    required this.correct,
-  });
-
-  factory OnlineQuestion.fromMap(
-    Map<String, dynamic> data,
-  ) {
-    final options = List<String>.from(
-      data['options'] ?? <String>[],
-    );
-
-    final correct = (data['correct'] as num?)?.toInt() ?? -1;
-
-    if (options.length != 4 ||
-        correct < 0 ||
-        correct >= options.length ||
-        (data['text'] ?? '').toString().trim().isEmpty) {
-      throw const FormatException(
-        'Format soal tidak valid.',
-      );
-    }
-
-    return OnlineQuestion(
-      text: data['text'].toString(),
-      options: options,
-      correct: correct,
-    );
-  }
-}
+export '../services/quiz_service.dart' show OnlineQuestion;
 
 class CloudQuizScreen extends StatefulWidget {
   final String modulId;
   final String modulTitle;
+  final QuizService? quizService;
+  final ProgressService? progressService;
 
   const CloudQuizScreen({
     super.key,
     required this.modulId,
     required this.modulTitle,
+    this.quizService,
+    this.progressService,
   });
 
   @override
@@ -72,21 +40,7 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
   @override
   void initState() {
     super.initState();
-    _futureSoal = _ambilSoal();
-  }
-
-  // MEMBACA SOAL DARI FIRESTORE
-  Future<List<OnlineQuestion>> _ambilSoal() async {
-    final snapshot = await FirebaseFirestore.instance
-        .collection('moduls')
-        .doc(widget.modulId)
-        .collection('soal')
-        .orderBy('order')
-        .get();
-
-    return [
-      for (final doc in snapshot.docs) OnlineQuestion.fromMap(doc.data()),
-    ];
+    _futureSoal = (widget.quizService ?? QuizService()).ambilSoal(widget.modulId);
   }
 
   // BERPINDAH SOAL DAN MENYIMPAN HASIL
@@ -113,7 +67,7 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
     setState(() => _menyimpan = true);
 
     try {
-      await ProgressService().simpanNilai(
+      await (widget.progressService ?? ProgressService()).simpanNilai(
         modulId: widget.modulId,
         nilai: nilai,
         jumlahSoal: soal.length,
@@ -126,8 +80,7 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
         _nilaiAkhir = nilai;
         _selesai = true;
       });
-    } catch (e) {
-      debugPrint('Simpan nilai error: $e');
+    } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -170,12 +123,11 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
                 future: _futureSoal,
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
-                    return Center(
+                    return const Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
+                        padding: EdgeInsets.all(24),
                         child: Text(
-                          'Gagal memuat soal:\n'
-                          '${snapshot.error}',
+                          'Gagal memuat soal. Periksa koneksi dan coba lagi.',
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -272,6 +224,10 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
             height: 1.3,
           ),
         ),
+        if (pertanyaan.image != null)
+          Image.memory(pertanyaan.image!, height: 220, fit: BoxFit.contain,
+            semanticLabel: 'Gambar pertanyaan',
+            errorBuilder: (_, __, ___) => const Text('Gambar tidak dapat dimuat')),
         const SizedBox(height: 20),
         Text(
           'Pilih satu jawaban yang paling sesuai.',
@@ -302,11 +258,9 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
           child: PrimaryButton(
             terakhir ? 'Selesaikan Kuis' : 'Berikutnya',
             trailing: terakhir ? Icons.check : Icons.arrow_forward,
-            onTap: () {
-              if (_jawaban[_nomor] >= 0 && !_menyimpan) {
-                _berikutnya(soal);
-              }
-            },
+            onTap: _jawaban[_nomor] < 0 || _menyimpan
+                ? null
+                : () => _berikutnya(soal),
           ),
         ),
         if (_nomor > 0) ...[
@@ -443,44 +397,62 @@ class _PilihanJawaban extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.tint : Colors.white,
-      shape: RoundedRectangleBorder(
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      decoration: BoxDecoration(
+        color: selected ? AppColors.tint : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
+        border: Border.all(
           color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.5 : 1,
         ),
+        boxShadow: selected
+            ? [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : const [],
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 16,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  label,
-                  style: AppText.base(
-                    size: 15,
-                    weight: selected ? FontWeight.w700 : FontWeight.w500,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: AppText.base(
+                      size: 15,
+                      weight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ),
       ),
     );
   }
