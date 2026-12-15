@@ -67,11 +67,33 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
     setState(() => _menyimpan = true);
 
     try {
-      await (widget.progressService ?? ProgressService()).simpanNilai(
-        modulId: widget.modulId,
-        nilai: nilai,
-        jumlahSoal: soal.length,
-      );
+      var tertunda = false;
+
+      await (widget.progressService ?? ProgressService())
+          .simpanNilai(
+            modulId: widget.modulId,
+            nilai: nilai,
+            jumlahSoal: soal.length,
+          )
+          .timeout(
+            const Duration(seconds: 3),
+            onTimeout: () {
+              tertunda = true;
+            },
+          );
+
+      if (!mounted) return;
+
+      if (tertunda) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Koneksi internet bermasalah. Sambungkan ke internet '
+              'agar progres tercatat.',
+            ),
+          ),
+        );
+      }
 
       if (!mounted) return;
 
@@ -145,7 +167,9 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
                   if (soal.isEmpty) {
                     return const Center(
                       child: Text(
-                        'Belum ada soal untuk modul ini.',
+                        'Soal belum tersedia. Jika sedang offline, sambungkan '
+                        'ke internet lalu buka kuis ini lagi.',
+                        textAlign: TextAlign.center,
                       ),
                     );
                   }

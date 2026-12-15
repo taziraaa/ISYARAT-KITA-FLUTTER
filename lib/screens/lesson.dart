@@ -53,7 +53,12 @@ class LessonScreen extends StatelessWidget {
                   final modulData = modulSnapshot.data!.data();
 
                   if (modulData == null) {
-                    return const Center(child: Text('Modul tidak ditemukan.'));
+                    return const Center(
+                      child: Text(
+                        'Modul belum tersedia. Periksa koneksi internet.',
+                        textAlign: TextAlign.center,
+                      ),
+                    );
                   }
 
                   if (!ModulService.isPublished(modulData)) {
@@ -68,7 +73,9 @@ class LessonScreen extends StatelessWidget {
                   final coverAsset = modulData['coverAsset']?.toString();
 
                   return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: modulRef.collection('materi').snapshots(),
+                    stream: modulRef
+                      .collection('materi')
+                      .snapshots(includeMetadataChanges: true),
                     builder: (context, materiSnapshot) {
                       if (materiSnapshot.hasError) {
                         return Center(
@@ -168,11 +175,12 @@ class LessonScreen extends StatelessWidget {
                           const SizedBox(height: 24),
 
                           if (daftarMateri.isEmpty)
-                            const InfoBox(
+                            InfoBox(
                               icon: Icons.info_outline,
-                              text: 'Belum ada materi pada '
-                                  'modul ini. Admin perlu '
-                                  'menambahkan materi.',
+                              text: materiSnapshot.data!.metadata.isFromCache
+                                  ? 'Materi belum tersedia. Sambungkan ke internet '
+                                      'untuk memuatnya.'
+                                  : 'Belum ada materi pada modul ini.',
                             ),
 
                           for (var i = 0; i < daftarMateri.length; i++)
