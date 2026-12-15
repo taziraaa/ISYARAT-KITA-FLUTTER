@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../data.dart';
@@ -5,6 +6,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import '../asset_video_player.dart';
 import '../admin/admin_data.dart';
+import '../services/kamus_service.dart';
 
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({super.key});
@@ -18,10 +20,20 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   final _controller = TextEditingController();
   String _letter = 'A';
 
+  @override
+  void initState() {
+    super.initState();
+    adminStore.addListener(_refresh);
+    KamusService.mulai();
+  }
+
+  void _refresh() => setState(() {});
+
   String get _query => _controller.text.trim();
 
   @override
   void dispose() {
+    adminStore.removeListener(_refresh);
     _controller.dispose();
     super.dispose();
   }
@@ -29,14 +41,26 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   void _open(Word w) => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => WordDetailScreen(word: w)));
 
+  /// Kata bawaan + kata dari admin, tanpa dobel.
+  List<Word> _semuaKata() {
+    final bawaan = dictionary.map((w) => w.word.toLowerCase()).toSet();
+    return [
+      ...dictionary,
+      for (final a in adminStore.assets)
+        if (!a.isLetter && !bawaan.contains(a.key.toLowerCase()))
+          Word(a.key, 'Kosakata'),
+    ]..sort((a, b) => a.word.toLowerCase().compareTo(b.word.toLowerCase()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final searching = _query.isNotEmpty;
-    final results = searching
-        ? dictionary
-            .where((w) => w.word.toLowerCase().contains(_query.toLowerCase()))
-            .toList()
-        : dictionary.where((w) => w.letter == _letter).toList();
+    final cari = _query.toLowerCase();
+    final results = _semuaKata().where((w) {
+      if (!searching) return w.letter == _letter;
+      final kata = w.word.toLowerCase();
+      return kata.contains(cari) && kata != cari;
+    }).toList();
 
     return PageBody(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -89,23 +113,29 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           ),
           const SizedBox(height: 26),
         ],
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(searching ? 'Hasil untuk “$_query”' : 'Kosakata huruf $_letter',
-                style: AppText.section()),
-            Text('${results.length} kata', style: AppText.caption()),
-          ],
-        ),
-        const SizedBox(height: 14),
-        if (results.isEmpty)
+        if (searching && RegExp(r'[A-Za-z]').hasMatch(_query)) ...[
+          Text(_query.toUpperCase(), style: AppText.section()),
+          const SizedBox(height: 14),
+          _IsiKata(_query),
+          const SizedBox(height: 26),
+        ],
+        if (!searching || results.isNotEmpty) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(searching ? 'Kosakata terkait' : 'Kosakata huruf $_letter',
+                  style: AppText.section()),
+              Text('${results.length} kata', style: AppText.caption()),
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (results.isEmpty && !searching)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
               child: Text(
-                searching
-                    ? 'Kosakata tidak ditemukan.'
-                    : 'Belum ada kosakata untuk huruf $_letter.',
+                'Belum ada kosakata untuk huruf $_letter.',
                 style: AppText.caption(),
               ),
             ),
@@ -113,35 +143,6 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         for (final w in results) ...[
           _WordTile(word: w, onTap: () => _open(w)),
           const SizedBox(height: 10),
-        ],
-        if (searching && results.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          TintCard(
-            radius: 14,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Belajar mengeja ${results.first.word.toUpperCase()}',
-                    style: AppText.label()),
-                const SizedBox(height: 12),
-                Text(
-                  'Lihat empat huruf dan contoh gestur terpisah di detail kata.',
-                  style: AppText.base(size: 14, height: 1.5),
-                ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Text(results.first.spaced,
-                      style: AppText.base(
-                          size: 12,
-                          weight: FontWeight.w700,
-                          color: AppColors.primary,
-                          letterSpacing: 3)),
-                ),
-              ],
-            ),
-          ),
         ],
       ],
     );
@@ -366,70 +367,118 @@ class WordDetailScreen extends StatelessWidget {
   const WordDetailScreen({super.key, required this.word});
 
   @override
-  Widget build(BuildContext context) {
-    final letters = word.word.toUpperCase().replaceAll(' ', '').split('');
-    final n = letters.length;
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const BackHeader('Detail Kata'),
-            Expanded(
-              child: PageBody(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: PillChip(
-                        '${word.category.toUpperCase()} • EJAAN',
-                        size: 11,
-                        upper: true),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(word.word.toUpperCase(),
-                      style: AppText.base(
-                          size: 36, weight: FontWeight.w800, height: 1.1)),
-                  const SizedBox(height: 14),
-                  Text(word.spaced,
-                      style: AppText.base(
-                          size: 18,
-                          weight: FontWeight.w700,
-                          color: AppColors.primary,
-                          letterSpacing: 4)),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Ikuti urutan ${n == 4 ? 'empat' : '$n'} huruf berikut. Setiap huruf memiliki contoh gesturnya sendiri.',
-                    style: AppText.bodyText(size: 15),
-                  ),
-                  const SizedBox(height: 18),
-                  LayoutBuilder(builder: (context, c) {
-                    const gap = 14.0;
-                    final w = (c.maxWidth - gap) / 2;
-                    return Wrap(
-                      spacing: gap,
-                      runSpacing: gap,
-                      children: [
-                        for (final l in letters)
-                          SizedBox(width: w, child: _LetterCard(letter: l)),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: 22),
-                  TipCard(
-                    title: 'Tips mengeja',
-                    text:
-                        'Eja ${letters.join(' → ')} dengan tempo konsisten. Beri jeda singkat antarahuruf dan pastikan kedua tangan terlihat jelas.',
-                  ),
-                  const SizedBox(height: 22),
-                  OutlineButtonX('Kembali ke Kamus',
-                      onTap: () => Navigator.of(context).pop()),
-                ],
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const BackHeader('Detail Kata'),
+              Expanded(
+                child: PageBody(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: PillChip(word.category.toUpperCase(),
+                          size: 11, upper: true),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(word.word.toUpperCase(),
+                        style: AppText.base(
+                            size: 32, weight: FontWeight.w800, height: 1.1)),
+                    const SizedBox(height: 18),
+                    _IsiKata(word.word),
+                    const SizedBox(height: 22),
+                    const TipCard(
+                      title: 'Tips mengeja',
+                      text:
+                          'Eja dengan tempo konsisten. Beri jeda singkat antarhuruf dan pastikan kedua tangan terlihat jelas.',
+                    ),
+                    const SizedBox(height: 22),
+                    OutlineButtonX('Kembali ke Kamus',
+                        onTap: () => Navigator.of(context).pop()),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+      );
+}
+
+/// Gerakan per kata (dari admin) dan ejaan per huruf.
+class _IsiKata extends StatelessWidget {
+  final String teks;
+  const _IsiKata(this.teks);
+
+  @override
+  Widget build(BuildContext context) {
+    final letters = teks
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z]'), '')
+        .split('')
+        .take(30)
+        .toList();
+
+    return AnimatedBuilder(
+      animation: adminStore,
+      builder: (context, _) {
+        Uint8List? gambar;
+        for (final a in adminStore.assets) {
+          if (!a.isLetter && a.key.toLowerCase() == teks.toLowerCase()) {
+            gambar = a.bytes;
+            break;
+          }
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Gerakan Per Kata', style: AppText.section()),
+            const SizedBox(height: 10),
+            if (gambar != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.memory(
+                  gambar,
+                  height: 220,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                ),
+              )
+            else
+              Container(
+                height: 120,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.tint,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child:
+                    Text('Asset belum ditambahkan', style: AppText.caption()),
+              ),
+            const SizedBox(height: 22),
+            Text('Ejaan Per Huruf', style: AppText.section()),
+            const SizedBox(height: 10),
+            LayoutBuilder(builder: (context, c) {
+              const gap = 14.0;
+              final w = (c.maxWidth - gap) / 2;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (var i = 0; i < letters.length; i++)
+                    SizedBox(
+                      key: ValueKey('$i-${letters[i]}'),
+                      width: w,
+                      child: _LetterCard(letter: letters[i]),
+                    ),
+                ],
+              );
+            }),
+          ],
+        );
+      },
     );
   }
 }

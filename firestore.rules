@@ -99,5 +99,16 @@ service cloud.firestore {
         allow create, update, delete: if isAdmin();
       }
     }
+    
+    match /kamus/{id} {
+      allow read: if loggedIn();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['key', 'image', 'updatedAt'])
+        && request.resource.data.key is string
+        && request.resource.data.key.size() <= 40
+        && request.resource.data.image is string
+        && request.resource.data.image.size() <= 400000;
+    }
   }
 }

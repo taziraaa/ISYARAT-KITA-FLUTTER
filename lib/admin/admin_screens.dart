@@ -15,6 +15,7 @@ import '../widgets.dart';
 import 'admin_data.dart';
 import '../services/module_media.dart';
 import '../asset_video_player.dart';
+import '../services/kamus_service.dart';
 
 // ───────────────────────── Helper umum ─────────────────────────
 
@@ -512,10 +513,26 @@ class _AssetTab extends StatefulWidget {
 class _AssetTabState extends State<_AssetTab> {
   String _q = '';
 
+    @override
+  void initState() {
+    super.initState();
+    adminStore.addListener(_refresh);
+    KamusService.mulai();
+  }
+
+  void _refresh() => setState(() {});
+
+  @override
+  void dispose() {
+    adminStore.removeListener(_refresh);
+    super.dispose();
+  }
+
   void _form({SignAsset? edit}) {
     var key = edit?.key ?? '';
     Uint8List? bytes = edit?.bytes;
     String? error;
+    var sedang = false;
     _showSheet(
       context,
       (ctx) => StatefulBuilder(
@@ -538,7 +555,7 @@ class _AssetTabState extends State<_AssetTab> {
                 _Pic(
                   bytes: bytes,
                   asset: edit?.path,
-                  video: edit?.isVideo ?? false,
+                  video: bytes == null && (edit?.isVideo ?? false),
                   size: 72,
                 ),
                 const SizedBox(width: 14),
@@ -557,44 +574,51 @@ class _AssetTabState extends State<_AssetTab> {
             if (error != null) _errorText(error!),
             PrimaryButton(
               'Simpan',
-              onTap: () {
-                if (key.trim().isEmpty) {
-                  set(() => error = 'Huruf atau kata belum diisi.');
-                  return;
-                }
-                if (bytes == null && edit == null) {
-                  set(() => error = 'Gambar belum dipilih.');
-                  return;
-                }
-                final kembar = adminStore.assets.any(
-                  (a) =>
-                      a != edit &&
-                      a.key.toLowerCase() == key.trim().toLowerCase(),
-                );
-                if (kembar) {
-                  set(() => error = 'Asset "${key.trim()}" sudah ada.');
-                  return;
-                }
-                if (edit != null) {
-                  edit.key = key.trim();
-                  if (bytes != null) {
-                    edit.bytes = bytes;
-                    edit.path = null;
-                  }
-                } else {
-                  adminStore.assets.add(SignAsset(key.trim(), bytes: bytes));
-                }
-                adminStore.changed();
-                Navigator.pop(ctx);
-                if (mounted) {
-                  _snack(
-                    context,
-                    edit != null
-                        ? 'Asset "${key.trim()}" diperbarui.'
-                        : 'Asset "${key.trim()}" ditambahkan.',
-                  );
-                }                
-              },
+              onTap: sedang
+                  ? null
+                  : () async {
+                      var nama = key.trim();
+                      if (edit != null &&
+                          edit.isLetter &&
+                          nama.toUpperCase() == edit.key) {
+                        nama = edit.key;
+                      }
+                      final kembar = adminStore.assets.any((a) =>
+                          a != edit &&
+                          a.key.toLowerCase() == nama.toLowerCase());
+                      String? pesan;
+                      if (!RegExp(r'^[A-Za-z][A-Za-z0-9 -]{0,39}$')
+                          .hasMatch(nama)) {
+                        pesan = 'Awali dengan huruf, maksimal 40 karakter.';
+                      } else if (edit?.isLetter == true && nama != edit!.key) {
+                        pesan = 'Nama huruf tidak bisa diubah.';
+                      } else if (kembar) {
+                        pesan = 'Asset "$nama" sudah ada.';
+                      } else if (edit?.isLetter != true && nama.length < 2) {
+                        pesan = 'Kata minimal 2 karakter.';
+                      } else if (bytes == null) {
+                        pesan = 'Gambar belum dipilih.';
+                      }
+                      if (pesan != null) {
+                        set(() => error = pesan);
+                        return;
+                      }
+                      set(() => sedang = true);
+                      try {
+                        await KamusService.simpan(nama, bytes!,
+                            keyLama: edit?.key);
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) _snack(context, 'Asset "$nama" disimpan.');
+                      } catch (e) {
+                        if (!ctx.mounted) return;
+                        set(() {
+                          sedang = false;
+                          error = e is FormatException
+                              ? e.message
+                              : 'Gagal menyimpan: $e';
+                        });
+                      }
+                    },
             ),
           ]);
         },
@@ -702,20 +726,30 @@ class _AssetTabState extends State<_AssetTab> {
                     ),
                   ),
                   _iconBtn(Icons.edit_outlined, () => _form(edit: a)),
-                  _iconBtn(Icons.delete_outline, () async {
-                    if (await _confirm(
-                      context,
-                      'Hapus asset ${a.key}?',
-                      'Asset ini akan hilang dari halaman Kamus.',
-                      'Ya, Hapus',
-                    )) {
-                      adminStore.assets.remove(a);
-                      adminStore.changed();
-                      if (context.mounted) {
-                        _snack(context, 'Asset "${a.key}" dihapus.');
+                  if (!a.isLetter || a.bytes != null)
+                    _iconBtn(
+                        a.isLetter ? Icons.restore : Icons.delete_outline,
+                        () async {
+                      if (await _confirm(
+                        context,
+                        a.isLetter
+                            ? 'Kembalikan huruf ${a.key}?'
+                            : 'Hapus kata ${a.key}?',
+                        a.isLetter
+                            ? 'Gambar bawaan akan dipakai lagi.'
+                            : 'Kata ini akan hilang dari Kamus.',
+                        a.isLetter ? 'Ya, Kembalikan' : 'Ya, Hapus',
+                      )) {
+                        try {
+                          await KamusService.hapus(a.key);
+                          if (context.mounted) _snack(context, 'Berhasil.');
+                        } catch (e) {
+                          if (context.mounted) {
+                            _snack(context, 'Gagal: $e', error: true);
+                          }
+                        }
                       }
-                    }
-                  }, c: AppColors.error),
+                    }, c: AppColors.error),
                 ],
               ),
             ),

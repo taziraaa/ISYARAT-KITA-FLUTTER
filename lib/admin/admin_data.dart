@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../data.dart';
+import '../services/module_media.dart';
 
 class SignAsset {
   String key; // huruf (A) atau kata (Apel)
@@ -85,6 +86,23 @@ class AdminStore extends ChangeNotifier {
   ];
 
   void changed() => notifyListeners();
+
+  void terapkanKamus(Iterable<Map<String, dynamic>> data) {
+    assets
+      ..clear()
+      ..addAll([
+        for (final f in _files)
+          SignAsset(f.split('.').first, path: 'assets/images/$f')
+      ]);
+    for (final d in data) {
+      final key = d['key']?.toString() ?? '';
+      final bytes = decodeModuleImage(d['image']);
+      if (key.isEmpty || bytes == null) continue;
+      assets.removeWhere((a) => a.key.toLowerCase() == key.toLowerCase());
+      assets.add(SignAsset(key, bytes: bytes));
+    }
+    changed();
+  }
 }
 
 final adminStore = AdminStore();
