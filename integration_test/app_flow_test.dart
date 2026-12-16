@@ -331,7 +331,7 @@ Future<void> _tunggu(WidgetTester tester, Finder finder) async {
     }
     await tester.pump(const Duration(milliseconds: 100));
   }
-  fail('Tidak ditemukan dalam 10 detik: ${finder.description}');
+  fail('Tidak ditemukan dalam 10 detik: ${finder.describeMatch(Plurality.many)}');
 }
 
 Future<void> _tapText(WidgetTester tester, String teks) =>

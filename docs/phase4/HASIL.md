@@ -2,22 +2,46 @@
 
 ## 1. Automated Testing and Defect Resolution
 
-- 26 automated tests (unit dan widget) berhasil dijalankan.
-- 1 integration test (navigasi tab) lulus pada perangkat Android, dijalankan dengan flutter test integration_test.
-- Code coverage baseline sebesar 35,16% (pengukuran Phase 4).
-- Regression testing dilakukan setelah perubahan kode.
-- Functional testing dilaporkan berhasil, skenario tercantum pada FUNCTIONAL_TESTING.md.
+Diukur pasca-refactor MVVM, 17 Desember 2026.
+
+| Pengujian | Hasil | Bukti |
+|---|---|---|
+| Unit dan widget test (`flutter test --coverage`) | 75 tes, semua lulus | `bukti/test.txt`, `bukti/P4-05-test-baru.png` |
+| Code coverage (baris, dari `coverage/lcov.info`) | 30,86% (1493/4838 baris) | `bukti/P4-10-coverage.png` |
+| Integration test di Samsung SM A525F, Android 14 (API 34) | 5 skenario lulus: login, empat tab, alur inti (materi, kuis, simpan nilai), edit nama, logout | `bukti/integration.txt`, `bukti/P4-11-integration.png` |
+
+### Defect resolution
+
+| ID | Temuan | Penyebab | Perbaikan | Tes yang menjaga |
+|---|---|---|---|---|
+| D-01 | Email admin kosong di Akun | Email dibaca dari dokumen Firestore, bukan Auth | Email Auth jadi cadangan di `AuthViewModel` | `AuthViewModel.email (D-01) memakai email Auth bila profil tidak punya email` (`admin_view_model_test.dart`) |
+| D-02 | Integration test `Empat tab` dan `Alur inti` gagal pada run pertama | `find.byIcon` juga cocok dengan ikon kartu modul di Beranda, sehingga yang diketuk kartu, bukan tab | Ikon dicari hanya di dalam `UserBottomNav` | `integration_test/app_flow_test.dart` |
+| D-03 | Sisi admin tidak punya tes otomatis (ditemukan saat cek risiko) | Tes awal hanya mencakup sisi user | Tes ditambah untuk `AdminModulViewModel` (tambah, ubah, terbitkan, hapus, error dan retry) dan `validasiSoal` | `admin_view_model_test.dart` |
+
+### Batasan pengujian
+
+- Integration test memakai Firestore palsu dan auth palsu, sehingga yang diuji adalah alur aplikasi dan integrasi ViewModel-Repository, bukan backend produksi. Backend produksi diuji lewat functional testing manual dan Rules Playground.
+- Layar admin (`lib/admin/screens`, `lib/admin/sheets`) tidak memiliki tes otomatis dan diuji secara manual pada functional testing (AD-01 sampai AD-06).
 
 ## 2. Code Quality and Refactoring
 
-- Pemisahan business logic kuis ke QuizService.
-- Peningkatan struktur kode dan testability.
-- Optimasi penggunaan stream Firestore.
-- Flutter Analyze menunjukkan 18 issues pada pemeriksaan Phase 4.
-- Temuan analyzer sebelumnya berupa deprecated member use dan migrasi ditunda untuk menjaga stabilitas release.
+Kode direfactor ke arsitektur View, ViewModel, Repository (Provider), termasuk migrasi ke `material_ui`. Diukur 17 Desember 2026.
 
-- Sebagian layar masih mengakses Firestore langsung dan belum dipisahkan ke lapisan ViewModel/Repository.
-- Terdapat kode lama yang tidak dipakai aplikasi (`screens/quiz.dart`, `AppState`, `AppBottomNav`).
+| Pemeriksaan | Hasil | Bukti |
+|---|---|---|
+| `flutter analyze` | No issues found | `bukti/analyze.txt`, `bukti/P4-08-analyze-baru.png` |
+| Import `cloud_firestore`/`firebase_auth` di UI, ViewModel, dan model | 0 pelanggaran | `bukti/P4-07-layer-bersih.png` |
+| `FirebaseFirestore.instance`/`FirebaseAuth.instance` di luar `lib/repositories`, `lib/main.dart`, dan `lib/services/migrasi_modul_service.dart` | 0 | `bukti/P4-07-layer-bersih.png` |
+| Kode mati (`data.dart`, `screens/quiz.dart`, referensi `AppState`, `AppScope`, `AppBottomNav`) | File tidak ada, 0 referensi | `bukti/P4-31-kode-mati.png` |
+
+### Ringkasan refactor
+
+Dibandingkan dengan commit `33e586b` (sebelum refactor), folder `lib` dan `test`, diukur sebelum penambahan `admin_view_model_test.dart`: 125 file berubah, 4193 baris ditambah, 3127 baris dihapus (`bukti/P4-33-ringkasan-refactor.png`).
+
+- Struktur hasil: 11 file di `lib/models`, 9 file di `lib/repositories`, 13 file di `lib/viewmodels`.
+- Service lama digantikan lapisan repository: `kamus_service`, `modul_detail_service`, `modul_service`, `progress_service`, `quiz_service`.
+- File kode lama yang dihapus: `lib/data.dart`, `lib/screens/quiz.dart`, `lib/admin/admin_data.dart`, `lib/admin/models/modul_row.dart`.
+- Tes lama untuk service dan state yang sudah tidak ada ikut dihapus. `test/cloud_quiz_timeout_test.dart` tidak hilang, melainkan berada di `test/screens/`.
 
 ## 3. Performance and Accessibility
 
