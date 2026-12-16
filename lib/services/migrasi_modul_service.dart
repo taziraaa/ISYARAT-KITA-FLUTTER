@@ -1,18 +1,22 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../data.dart';
+import '../models/migrasi_result.dart';
 
-class MigrasiModulResult {
-  final int modulBaru;
-  final int materiBaru;
-  final int soalBaru;
+class _ModulMeta {
+  const _ModulMeta(this.number, this.title, this.subtitle);
 
-  const MigrasiModulResult({
-    required this.modulBaru,
-    required this.materiBaru,
-    required this.soalBaru,
-  });
+  final int number;
+  final String title;
+  final String subtitle;
 }
+
+const _modules = <_ModulMeta>[
+  _ModulMeta(1, 'Pengenalan Abjad A–Z', '26 huruf • 3 materi'),
+  _ModulMeta(2, 'Kosa Kata & Sapaan Dasar', 'Sapaan sehari-hari • 3 materi'),
+  _ModulMeta(3, 'Angka & Waktu', 'Angka, hari, dan waktu • 3 materi'),
+  _ModulMeta(4, 'Hubungan Keluarga', 'Keluarga dan teman • 3 materi'),
+  _ModulMeta(5, 'Percakapan Sederhana', 'Percakapan sehari-hari • 3 materi'),
+];
 
 /// Menyiapkan lima modul awal. Konten hanya ditambahkan jika subkoleksinya
 /// masih kosong; materi/kuis yang sudah dikelola admin tidak ditimpa.
@@ -28,7 +32,7 @@ class MigrasiModulService {
     var soalBaru = 0;
     final collection = _db.collection('moduls');
 
-    for (final modul in modules) {
+    for (final modul in _modules) {
       final number = modul.number;
       final seed = _seedContent[number];
       if (seed == null) continue;

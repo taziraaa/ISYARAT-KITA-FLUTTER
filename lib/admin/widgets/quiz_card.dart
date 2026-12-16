@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme.dart';
-import '../admin_data.dart';
+import '../../models/modul_draft.dart';
 import '../admin_theme.dart';
 
 class QuizCard extends StatelessWidget {
   final int number;
-  final Question question;
+  final SoalDraft question;
   final bool expanded;
   final VoidCallback onToggle;
   final VoidCallback onEdit;

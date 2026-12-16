@@ -1,13 +1,13 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../components/firebase_progress_card.dart';
 import '../main.dart';
-import '../repositories/user_repository.dart';
-import '../services/modul_service.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
+import '../viewmodels/home_view_model.dart';
+import '../viewmodels/load_status.dart';
 import 'lesson.dart';
 
 // MODEL MODUL UNTUK BERANDA
@@ -30,109 +30,43 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final users = UserRepository();
-    final user = users.currentUser;
+    final vm = context.watch<HomeViewModel>();
 
-    if (user == null) {
+    if (vm.userError) {
       return const UserStateMessage(
-        icon: Icons.lock_outline_rounded,
-        text: 'Silakan login terlebih dahulu.',
+        icon: Icons.cloud_off_rounded,
+        text: 'Gagal memuat profil pengguna.',
       );
     }
+    if (!vm.userLoaded) return const UserLoading();
 
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: users.watchUser(user.uid),
-      builder: (context, userSnapshot) {
-        if (userSnapshot.hasError) {
-          return const UserStateMessage(
-            icon: Icons.cloud_off_rounded,
-            text: 'Gagal memuat profil pengguna.',
-          );
-        }
+    if (vm.modulStatus == LoadStatus.error) {
+      return const UserStateMessage(
+        icon: Icons.cloud_off_rounded,
+        text: 'Gagal memuat daftar modul.',
+      );
+    }
+    if (vm.modulStatus == LoadStatus.loading) return const UserLoading();
 
-        if (!userSnapshot.hasData) {
-          return const UserLoading();
-        }
+    if (vm.progressError) {
+      return const UserStateMessage(
+        icon: Icons.cloud_off_rounded,
+        text: 'Gagal memuat progres belajar.',
+      );
+    }
+    if (!vm.progressLoaded) return const UserLoading();
 
-        final nama =
-            userSnapshot.data!.data()?['name']?.toString() ?? 'Pengguna';
-
-        final namaDepan =
-            nama.trim().isEmpty ? 'Pengguna' : nama.trim().split(' ').first;
-
-        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: ModulService().getModuls(),
-          builder: (context, modulSnapshot) {
-            if (modulSnapshot.hasError) {
-              return const UserStateMessage(
-                icon: Icons.cloud_off_rounded,
-                text: 'Gagal memuat daftar modul.',
-              );
-            }
-
-            if (!modulSnapshot.hasData) {
-              return const UserLoading();
-            }
-
-            final documents = modulSnapshot.data!.docs
-                .where((doc) => ModulService.isPublished(doc.data()))
-                .toList();
-
-            // Modul bawaan tampil lebih dahulu
-            documents.sort((a, b) {
-              final aBawaan = RegExp(r'^modul-\d+$').hasMatch(a.id);
-              final bBawaan = RegExp(r'^modul-\d+$').hasMatch(b.id);
-
-              if (aBawaan && !bBawaan) return -1;
-              if (!aBawaan && bBawaan) return 1;
-
-              if (aBawaan && bBawaan) {
-                return a.id.compareTo(b.id);
-              }
-
-              return (a.data()['title'] ?? '').toString().compareTo(
-                    (b.data()['title'] ?? '').toString(),
-                  );
-            });
-
-            final daftarModul = [
-              for (final doc in documents)
-                _HomeModule(
-                  id: doc.id,
-                  title: doc.data()['title']?.toString() ?? 'Tanpa Judul',
-                  description: doc.data()['description']?.toString() ?? '',
-                ),
-            ];
-
-            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: users.watchProgress(user.uid),
-              builder: (context, progressSnapshot) {
-                if (progressSnapshot.hasError) {
-                  return const UserStateMessage(
-                    icon: Icons.cloud_off_rounded,
-                    text: 'Gagal memuat progres belajar.',
-                  );
-                }
-
-                if (!progressSnapshot.hasData) {
-                  return const UserLoading();
-                }
-
-                final sudahDikerjakan = progressSnapshot.data!.docs
-                    .where((doc) => doc.data()['lastScore'] is num)
-                    .map((doc) => doc.id)
-                    .toSet();
-
-                return _HomeContent(
-                  namaDepan: namaDepan,
-                  daftarModul: daftarModul,
-                  sudahDikerjakan: sudahDikerjakan,
-                );
-              },
-            );
-          },
-        );
-      },
+    return _HomeContent(
+      namaDepan: vm.firstName,
+      daftarModul: [
+        for (final m in vm.moduls)
+          _HomeModule(
+            id: m.id,
+            title: m.title.isEmpty ? 'Tanpa Judul' : m.title,
+            description: m.description,
+          ),
+      ],
+      sudahDikerjakan: vm.completedIds,
     );
   }
 }

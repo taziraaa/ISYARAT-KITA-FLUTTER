@@ -1,17 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'data.dart';
 import 'theme.dart';
-
-// ───────────────────────── State scope ─────────────────────────
-
-class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({super.key, required AppState state, required super.child})
-      : super(notifier: state);
-
-  static AppState of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
-}
 
 // ───────────────────────── Brand ─────────────────────────
 
@@ -292,41 +281,6 @@ class ProgressBar extends StatelessWidget {
       );
 }
 
-/// "Progres belajarmu 20%" card (Home, Modul, Profile, Hasil).
-class ProgressCard extends StatelessWidget {
-  const ProgressCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    return OutlinedCard(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text('Progres belajarmu', style: AppText.label()),
-              Text('${s.percent}%',
-                  style: AppText.base(
-                      size: 24,
-                      weight: FontWeight.w800,
-                      color: AppColors.primary)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ProgressBar(s.completed / modules.length),
-          const SizedBox(height: 12),
-          Text('${s.completed} dari ${modules.length} modul selesai',
-              style: AppText.caption()),
-        ],
-      ),
-    );
-  }
-}
-
 class PillChip extends StatelessWidget {
   final String text;
   final double size;
@@ -407,78 +361,6 @@ class AppField extends StatelessWidget {
       ],
     );
   }
-}
-
-// ───────────────────────── Bottom navigation ─────────────────────────
-
-class AppBottomNav extends StatelessWidget {
-  final int index;
-  final ValueChanged<int> onTap;
-  const AppBottomNav({super.key, required this.index, required this.onTap});
-
-  static const _items = <(IconData, String)>[
-    (Icons.home_outlined, 'Beranda'),
-    (Icons.menu_book_outlined, 'Modul'),
-    (Icons.book_outlined, 'Kamus'),
-    (Icons.person_outline, 'Profile'),
-  ];
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 72,
-            child: Row(
-              children: List.generate(_items.length, (i) {
-                final sel = i == index;
-                final (icon, label) = _items[i];
-                return Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: sel,
-                    label: label,
-                    child: InkWell(
-                      onTap: () => onTap(i),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 58,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: sel ? AppColors.tint : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Icon(icon,
-                                size: 24,
-                                color: sel
-                                    ? AppColors.primary
-                                    : AppColors.navIcon),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(label,
-                              style: AppText.base(
-                                  size: 12,
-                                  weight:
-                                      sel ? FontWeight.w700 : FontWeight.w500,
-                                  color: sel
-                                      ? AppColors.primary
-                                      : AppColors.navIcon)),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ),
-      );
 }
 
 // ───────────────────────── Misc ─────────────────────────

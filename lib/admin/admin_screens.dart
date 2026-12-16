@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import 'admin_data.dart';
 import 'package:flutter/services.dart';
 import 'admin_theme.dart';
+import '../viewmodels/kamus_view_model.dart';
 import 'screens/account_screen.dart';
 import 'widgets/admin_nav_bar.dart';
 import 'screens/modul_list_screen.dart';
@@ -19,6 +20,14 @@ class AdminShell extends StatefulWidget {
 
 class _AdminShellState extends State<AdminShell> {
   int _i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Kamus dipakai dashboard (jumlah asset) dan tab Asset.
+    context.read<KamusViewModel>().start();
+  }
+
   static const _nav = <AdminNavItem>[
     AdminNavItem(Icons.dashboard_outlined, 'Dashboard'),
     AdminNavItem(Icons.menu_book_outlined, 'Modul'),
@@ -38,17 +47,14 @@ class _AdminShellState extends State<AdminShell> {
           backgroundColor: AdminColors.bg,
           body: SafeArea(
             bottom: false,
-            child: ListenableBuilder(
-              listenable: adminStore,
-              builder: (_, __) => IndexedStack(
-                index: _i,
-                children: [
-                  DashboardScreen(onGo: (i) => setState(() => _i = i)),
-                  const _ModulTab(),
-                  const AssetScreen(),
-                  const AccountScreen(),
-                ],
-              ),
+            child: IndexedStack(
+              index: _i,
+              children: [
+                DashboardScreen(onGo: (i) => setState(() => _i = i)),
+                const _ModulTab(),
+                const AssetScreen(),
+                const AccountScreen(),
+              ],
             ),
           ),
           bottomNavigationBar: AdminNavBar(

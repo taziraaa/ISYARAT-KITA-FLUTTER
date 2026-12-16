@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../services/migrasi_modul_service.dart';
-import '../../services/modul_service.dart' show pesanError;
-import '../services/admin_stats_service.dart';
+import '../../viewmodels/admin/admin_modul_view_model.dart';
+import '../../viewmodels/admin/admin_stats_view_model.dart';
+import '../../viewmodels/error_messages.dart';
 import '../widgets/admin_toast.dart';
 import '../widgets/confirm_dialog.dart';
 
@@ -23,10 +24,13 @@ class MigrasiFlow {
     );
     if (!ok || !context.mounted) return;
 
+    final moduls = context.read<AdminModulViewModel>();
+    final stats = context.read<AdminStatsViewModel>();
+
     running.value = true;
     try {
-      final h = await MigrasiModulService().migrasiModulBawaan();
-      AdminStatsService.instance.clear();
+      final h = await moduls.siapkanModulBawaan();
+      stats.clear();
       if (context.mounted) {
         AdminToast.show(
           context,

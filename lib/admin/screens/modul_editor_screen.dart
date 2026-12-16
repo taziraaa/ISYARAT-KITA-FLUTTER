@@ -1,13 +1,15 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
-import '../../services/modul_detail_service.dart';
-import '../../services/modul_service.dart' show pesanError;
+import '../../models/modul_draft.dart';
+import '../../repositories/admin_modul_repository.dart';
+import '../../viewmodels/admin/modul_editor_view_model.dart';
+import '../../viewmodels/error_messages.dart';
 import '../../services/module_media.dart';
 import '../../theme.dart';
-import '../admin_data.dart';
 import '../admin_theme.dart';
 import '../sheets/media_picker_sheet.dart';
 import '../sheets/soal_sheet.dart';
@@ -26,10 +28,9 @@ import '../widgets/status_chip.dart';
 import '../widgets/sticky_save_bar.dart';
 
 class ModulEditor extends StatefulWidget {
-  final int? index;
-  final String? modulId;
+  final String modulId;
 
-  const ModulEditor({super.key, this.index, this.modulId});
+  const ModulEditor({super.key, required this.modulId});
 
   @override
   State<ModulEditor> createState() => _ModulEditorState();
@@ -39,11 +40,12 @@ class _ModulEditorState extends State<ModulEditor> {
   /// Toast diberi jarak agar tidak menutupi bilah simpan.
   static const _toastInset = 92.0;
 
-  final ModulDetailService detailService = ModulDetailService();
+  late final ModulEditorViewModel _vm =
+      ModulEditorViewModel(context.read<AdminModulRepository>());
 
-  late Modul d;
+  late ModulDraft d;
 
-  bool _loading = false;
+  bool _loading = true;
   bool _saving = false;
   String? _loadError;
   String _initialSignature = '';
@@ -52,10 +54,10 @@ class _ModulEditorState extends State<ModulEditor> {
   int? _openQuiz = 0;
   String? _titleError;
 
-  bool get _isEdit => widget.modulId != null || widget.index != null;
+  bool get _isEdit => true;
 
   /// Ringkasan isi modul, dipakai untuk mendeteksi perubahan yang belum disimpan.
-  String _signature(Modul m) => [
+  String _signature(ModulDraft m) => [
         m.title,
         m.coverAsset ?? '',
         for (final x in m.materi)
@@ -71,22 +73,14 @@ class _ModulEditorState extends State<ModulEditor> {
   void initState() {
     super.initState();
 
-    // Mode editor lokal lama
-    d = widget.index == null
-        ? Modul('')
-        : adminStore.moduls[widget.index!].copy();
+    d = ModulDraft('');
     _initialSignature = _signature(d);
-
-    // Mode editor online
-    if (widget.modulId != null) {
-      _loading = true;
-      _loadModulOnline();
-    }
+    _loadModulOnline();
   }
 
   Future<void> _loadModulOnline() async {
     try {
-      final hasil = await detailService.ambilModul(widget.modulId!);
+      final hasil = await _vm.load(widget.modulId);
       if (!mounted) return;
       setState(() {
         d = hasil;
@@ -119,31 +113,17 @@ class _ModulEditorState extends State<ModulEditor> {
       return;
     }
 
-    // Mode Firestore
-    if (widget.modulId != null) {
-      setState(() => _saving = true);
-      try {
-        await detailService.simpanModul(widget.modulId!, d);
-        if (!mounted) return;
-        Navigator.of(context).pop('Materi dan kuis berhasil disimpan.');
-      } catch (e) {
-        if (!mounted) return;
-        _toast('Gagal menyimpan: ${pesanError(e)}');
-      } finally {
-        if (mounted) setState(() => _saving = false);
-      }
-      return;
+    setState(() => _saving = true);
+    try {
+      await _vm.save(widget.modulId, d);
+      if (!mounted) return;
+      Navigator.of(context).pop('Materi dan kuis berhasil disimpan.');
+    } catch (e) {
+      if (!mounted) return;
+      _toast('Gagal menyimpan: ${pesanError(e)}');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-
-    // Mode lokal lama tetap dipertahankan
-    if (widget.index == null) {
-      adminStore.moduls.add(d);
-    } else {
-      adminStore.moduls[widget.index!] = d;
-    }
-    adminStore.changed();
-    if (!mounted) return;
-    Navigator.pop(context);
   }
 
   Future<Uint8List?> _pickModuleImage() async {
@@ -168,7 +148,7 @@ class _ModulEditorState extends State<ModulEditor> {
     }
   }
 
-  Future<void> _addImage(Materi m) async {
+  Future<void> _addImage(MateriDraft m) async {
     final bytes = await _pickModuleImage();
     if (!mounted ||
         bytes == null ||
@@ -179,7 +159,7 @@ class _ModulEditorState extends State<ModulEditor> {
     setState(() => m.images.add(bytes));
   }
 
-  Future<void> _pickMedia(Materi m) async {
+  Future<void> _pickMedia(MateriDraft m) async {
     final r = await showMediaPickerSheet(context, current: m.assetPath);
     if (r == null || !mounted) return;
     setState(() => m.assetPath = r.isEmpty ? null : r);
@@ -203,7 +183,7 @@ class _ModulEditorState extends State<ModulEditor> {
     });
   }
 
-  Future<void> _questionForm({Question? edit}) async {
+  Future<void> _questionForm({SoalDraft? edit}) async {
     final q = await showSoalSheet(context, edit: edit);
     if (q == null || !mounted) return;
     setState(() {
@@ -426,7 +406,7 @@ class _ModulEditorState extends State<ModulEditor> {
             icon: Icons.add,
             outline: true,
             onPressed: () => setState(() {
-              d.materi.add(Materi('', ''));
+              d.materi.add(MateriDraft('', ''));
               _openMateri = d.materi.length - 1;
             }),
           ),

@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'text_theme_bridge.dart';
 
 /// Colors sampled directly from the Figma export.
 class AppColors {
@@ -65,7 +66,7 @@ ThemeData buildTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.white,
-    textTheme: GoogleFonts.plusJakartaSansTextTheme(),
+    textTheme: toMaterialUiTextTheme(GoogleFonts.plusJakartaSansTextTheme()),
     splashFactory: InkRipple.splashFactory,
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.white,

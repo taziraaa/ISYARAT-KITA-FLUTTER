@@ -1,15 +1,15 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../repositories/user_repository.dart';
-import '../../services/modul_service.dart';
+import '../../viewmodels/admin/admin_modul_view_model.dart';
+import '../../viewmodels/admin/admin_stats_view_model.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/kamus_view_model.dart';
+import '../../viewmodels/load_status.dart';
 import '../../theme.dart';
 import '../../widgets.dart' show LogoLockup;
-import '../admin_data.dart';
 import '../admin_nav.dart';
 import '../admin_theme.dart';
-import '../models/modul_row.dart';
-import '../services/admin_stats_service.dart';
 import '../sheets/modul_sheet.dart';
 import '../widgets/admin_toast.dart';
 import '../widgets/hero_stat_card.dart';
@@ -26,35 +26,39 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final _service = ModulService();
-  final _stats = AdminStatsService.instance;
-
-  late Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
-      _service.getModuls();
-  List<ModulRow>? _rows;
+  late final AdminModulViewModel _moduls = context.read<AdminModulViewModel>();
 
   @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _stream,
-        builder: (context, snap) {
-          if (snap.hasData) _rows = ModulRow.fromSnapshot(snap.data!);
-          return ListenableBuilder(
-            listenable: Listenable.merge([_stats, adminStore]),
-            builder: (_, __) => _content(snap.hasError),
-          );
-        },
-      );
+  void initState() {
+    super.initState();
+    _moduls.start();
+  }
 
-  Widget _content(bool hasError) {
-    final rows = _rows;
-    if (rows != null) _stats.ensure(rows.map((r) => r.id));
+  @override
+  Widget build(BuildContext context) {
+    final moduls = context.watch<AdminModulViewModel>();
+    final stats = context.watch<AdminStatsViewModel>();
+    final kamus = context.watch<KamusViewModel>();
+    return _content(moduls, stats, kamus.assets.length);
+  }
+
+  Widget _content(
+    AdminModulViewModel vm,
+    AdminStatsViewModel stats,
+    int jumlahAsset,
+  ) {
+    final hasError = vm.hasError;
+    final rows = vm.status == LoadStatus.loading ||
+            (vm.status == LoadStatus.error && vm.moduls.isEmpty)
+        ? null
+        : vm.moduls;
+    if (rows != null) stats.ensure(rows.map((r) => r.id));
 
     int? total, published, materi, soal, noSoal;
     if (rows != null) {
       total = rows.length;
       published = rows.where((r) => r.published).length;
-      final counts = [for (final r in rows) _stats.countsOf(r.id)];
+      final counts = [for (final r in rows) stats.countsOf(r.id)];
       if (counts.every((c) => c != null)) {
         materi = counts.fold<int>(0, (s, c) => s + c!.materi);
         soal = counts.fold<int>(0, (s, c) => s + c!.soal);
@@ -78,7 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             title: 'Gagal memuat data',
             message: 'Periksa koneksi internetmu.',
             actionLabel: 'Coba lagi',
-            onAction: () => setState(() => _stream = _service.getModuls()),
+            onAction: vm.retry,
           ),
           const SizedBox(height: 12),
         ],
@@ -123,7 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Expanded(
                 child: StatCard(
                   icon: Icons.image_outlined,
-                  value: adminStore.assets.length,
+                  value: jumlahAsset,
                   label: 'Asset kamus',
                   onTap: () => widget.onGo(AdminTab.asset),
                 ),
@@ -205,14 +209,10 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final users = UserRepository();
-    final user = users.currentUser;
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: user == null
-          ? null
-          : users.watchUser(user.uid),
-      builder: (context, snap) {
-        final raw = (snap.data?.data()?['name'] as String?)?.trim();
+    final user = context.watch<AuthViewModel>().user;
+    return Builder(
+      builder: (context) {
+        final raw = user?.name.trim();
         final name = (raw == null || raw.isEmpty) ? 'Admin' : raw;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

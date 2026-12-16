@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../asset_video_player.dart';
 import '../../theme.dart';
-import '../admin_data.dart';
+import '../../models/modul_draft.dart';
 import '../admin_theme.dart';
 import '../sheets/media_picker_sheet.dart';
 import 'admin_button.dart';
@@ -12,7 +12,7 @@ import 'upload_dropzone.dart';
 
 class MateriAccordion extends StatelessWidget {
   final int number;
-  final Materi materi;
+  final MateriDraft materi;
   final bool expanded;
   final VoidCallback onToggle;
   final VoidCallback onDelete;

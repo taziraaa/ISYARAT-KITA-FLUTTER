@@ -1,9 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:provider/provider.dart';
 
-import '../../repositories/user_repository.dart';
-import '../../services/modul_service.dart' show pesanError;
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/error_messages.dart';
 import '../../theme.dart';
 import '../admin_theme.dart';
 import '../widgets/admin_tab_header.dart';
@@ -29,7 +29,7 @@ class _AccountScreenState extends State<AccountScreen> {
     );
     if (!ok || !mounted) return;
     try {
-      await UserRepository().signOut();
+      await context.read<AuthViewModel>().signOut();
     } catch (e) {
       if (mounted) {
         AdminToast.show(context, 'Gagal keluar: ${pesanError(e)}',
@@ -40,16 +40,13 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final users = UserRepository();
-    final user = users.currentUser;
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: user == null
-          ? null
-          : users.watchUser(user.uid),
-      builder: (context, snap) {
-        final raw = (snap.data?.data()?['name'] as String?)?.trim();
+    final auth = context.watch<AuthViewModel>();
+    final user = auth.user;
+    return Builder(
+      builder: (context) {
+        final raw = user?.name.trim();
         final name = (raw == null || raw.isEmpty) ? 'Admin' : raw;
-        final email = user?.email ?? '-';
+        final email = auth.email.isEmpty ? '-' : auth.email;
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
