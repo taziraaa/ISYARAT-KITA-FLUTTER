@@ -1,14 +1,16 @@
 import 'dart:typed_data';
-import '../services/module_media.dart';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../asset_video_player.dart';
 import '../components/youtube_video.dart';
 import '../services/modul_service.dart';
+import '../services/module_media.dart';
+import '../user_ui/user_motion.dart';
+import '../user_ui/user_theme.dart';
+import '../user_ui/user_widgets.dart';
 import 'cloud_quiz.dart';
-import '../theme.dart';
-import '../widgets.dart';
 
 class LessonScreen extends StatelessWidget {
   final String? moduleId;
@@ -30,155 +32,147 @@ class LessonScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final modulRef = FirebaseFirestore.instance.collection('moduls').doc(id);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const BackHeader('Materi Pembelajaran'),
-            Expanded(
-              child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                stream: modulRef.snapshots(),
-                builder: (context, modulSnapshot) {
-                  if (modulSnapshot.hasError) {
-                    return const Center(
-                      child: Text('Gagal memuat data modul.'),
-                    );
-                  }
+    return UserScaffold(
+      body: Column(
+        children: [
+          const UserBackHeader('Materi Pembelajaran'),
+          Expanded(
+            child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: modulRef.snapshots(),
+              builder: (context, modulSnapshot) {
+                if (modulSnapshot.hasError) {
+                  return const UserStateMessage(
+                    icon: Icons.cloud_off_rounded,
+                    text: 'Gagal memuat data modul.',
+                  );
+                }
 
-                  if (!modulSnapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
+                if (!modulSnapshot.hasData) {
+                  return const UserLoading();
+                }
 
-                  final modulData = modulSnapshot.data!.data();
+                final modulData = modulSnapshot.data!.data();
 
-                  if (modulData == null) {
-                    return const Center(child: Text('Modul tidak ditemukan.'));
-                  }
+                if (modulData == null) {
+                  return const UserStateMessage(
+                    icon: Icons.wifi_off_rounded,
+                    text: 'Modul belum tersedia. Periksa koneksi internet.',
+                  );
+                }
 
-                  if (!ModulService.isPublished(modulData)) {
-                    return const Center(
-                      child: Text('Modul ini belum dipublikasikan.'),
-                    );
-                  }
+                if (!ModulService.isPublished(modulData)) {
+                  return const UserStateMessage(
+                    icon: Icons.visibility_off_outlined,
+                    text: 'Modul ini belum dipublikasikan.',
+                  );
+                }
 
-                  final judul = modulData['title']?.toString() ?? 'Modul';
+                final judul = modulData['title']?.toString() ?? 'Modul';
 
-                  final deskripsi = modulData['description']?.toString() ?? '';
-                  final coverAsset = modulData['coverAsset']?.toString();
+                final deskripsi = modulData['description']?.toString() ?? '';
+                final coverAsset = modulData['coverAsset']?.toString() ?? '';
 
-                  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: modulRef.collection('materi').snapshots(),
-                    builder: (context, materiSnapshot) {
-                      if (materiSnapshot.hasError) {
-                        return Center(
-                          child: Text(
-                            'Gagal memuat materi: '
+                return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: modulRef
+                      .collection('materi')
+                      .snapshots(includeMetadataChanges: true),
+                  builder: (context, materiSnapshot) {
+                    if (materiSnapshot.hasError) {
+                      return UserStateMessage(
+                        icon: Icons.error_outline_rounded,
+                        text: 'Gagal memuat materi: '
                             '${materiSnapshot.error}',
+                      );
+                    }
+
+                    if (!materiSnapshot.hasData) {
+                      return const UserLoading();
+                    }
+
+                    final daftarMateri = [...materiSnapshot.data!.docs]
+                      ..sort((a, b) {
+                        int orderOf(
+                          QueryDocumentSnapshot<Map<String, dynamic>> doc,
+                        ) {
+                          final order = doc.data()['order'];
+                          if (order is num) return order.toInt();
+                          final match =
+                              RegExp(r'(?:materi-)?(\d+)$').firstMatch(doc.id);
+                          return match == null
+                              ? 9999
+                              : int.parse(match.group(1)!);
+                        }
+
+                        return orderOf(a).compareTo(orderOf(b));
+                      });
+
+                    return UserPageBody(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                      children: [
+                        UserReveal(
+                          index: 0,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: UserBadge(
+                                  '${daftarMateri.length} MATERI',
+                                  icon: Icons.auto_stories_rounded,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(judul, style: UserText.display()),
+                              if (deskripsi.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text(deskripsi, style: UserText.body()),
+                              ],
+                            ],
                           ),
-                        );
-                      }
-
-                      if (!materiSnapshot.hasData) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-
-                      final daftarMateri = [...materiSnapshot.data!.docs]
-                        ..sort((a, b) {
-                          int orderOf(
-                            QueryDocumentSnapshot<Map<String, dynamic>> doc,
-                          ) {
-                            final order = doc.data()['order'];
-                            if (order is num) return order.toInt();
-                            final match = RegExp(r'(?:materi-)?(\d+)$')
-                                .firstMatch(doc.id);
-                            return match == null
-                                ? 9999
-                                : int.parse(match.group(1)!);
-                          }
-
-                          return orderOf(a).compareTo(orderOf(b));
-                        });
-
-                      return PageBody(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                        children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: PillChip(
-                              judul.toUpperCase(),
-                              size: 11,
-                              upper: true,
-                            ),
-                          ),
-
-                          const SizedBox(height: 14),
-
-                          Text(
-                            judul,
-                            style: AppText.base(
-                              size: 28,
-                              weight: FontWeight.w700,
-                              height: 1.25,
-                            ),
-                          ),
-
-                          const SizedBox(height: 14),
-
-                          Text(deskripsi, style: AppText.bodyText(size: 15)),
-                          if (coverAsset != null && coverAsset.isNotEmpty) ...[
-                            const SizedBox(height: 18),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(18),
-                              child: Image.asset(
-                                coverAsset,
-                                width: double.infinity,
-                                height: 190,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) =>
-                                    const SizedBox.shrink(),
+                        ),
+                        if (coverAsset.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          UserReveal(
+                            index: 1,
+                            child: Hero(
+                              tag: 'modul-cover-$id',
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  UserRadius.card,
+                                ),
+                                child: Image.asset(
+                                  coverAsset,
+                                  width: double.infinity,
+                                  height: 190,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const SizedBox.shrink(),
+                                ),
                               ),
                             ),
-                          ],
-                          const SizedBox(height: 20),
-
-                          OutlinedCard(
-                            radius: 14,
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${daftarMateri.length} materi tersedia',
-                                  style: AppText.base(
-                                    size: 14,
-                                    weight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Materi dibaca langsung '
-                                  'dari Cloud Firestore.',
-                                  style: AppText.caption(),
-                                ),
-                              ],
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        if (daftarMateri.isEmpty)
+                          UserReveal(
+                            index: 2,
+                            child: UserNotice(
+                              icon: Icons.info_outline_rounded,
+                              text: materiSnapshot.data!.metadata.isFromCache
+                                  ? 'Materi belum tersedia. Sambungkan ke internet '
+                                      'untuk memuatnya.'
+                                  : 'Belum ada materi pada modul ini.',
                             ),
                           ),
-
-                          const SizedBox(height: 24),
-
-                          if (daftarMateri.isEmpty)
-                            const InfoBox(
-                              icon: Icons.info_outline,
-                              text: 'Belum ada materi pada '
-                                  'modul ini. Admin perlu '
-                                  'menambahkan materi.',
-                            ),
-
-                          for (var i = 0; i < daftarMateri.length; i++)
-                            _MateriSection(
+                        for (var i = 0; i < daftarMateri.length; i++)
+                          UserReveal(
+                            key: ValueKey('materi-${daftarMateri[i].id}'),
+                            index: i + 2,
+                            child: _MateriSection(
                               number: i + 1,
-                              images: decodeModuleImages(daftarMateri[i].data()['images']),
+                              images: decodeModuleImages(
+                                daftarMateri[i].data()['images'],
+                              ),
                               title:
                                   daftarMateri[i].data()['title']?.toString() ??
                                       '',
@@ -188,46 +182,44 @@ class LessonScreen extends StatelessWidget {
                               assetPath: daftarMateri[i]
                                   .data()['assetPath']
                                   ?.toString(),
-                                  youtubeUrl: daftarMateri[i]
-                                    .data()['youtubeUrl']
-                                    ?.toString(),
+                              youtubeUrl: daftarMateri[i]
+                                  .data()['youtubeUrl']
+                                  ?.toString(),
                             ),
-
-                          const SizedBox(height: 20),
-
-                          const TipCard(
-                            title: 'Petunjuk Belajar',
-                            text: 'Pelajari materi dengan '
-                                'saksama sebelum mengerjakan '
-                                'kuis pembelajaran.',
                           ),
+                        const SizedBox(height: 4),
+                        const UserNotice(
+                          icon: Icons.lightbulb_outline_rounded,
+                          title: 'Petunjuk Belajar',
+                          text: 'Pelajari materi dengan '
+                              'saksama sebelum mengerjakan '
+                              'kuis pembelajaran.',
+                        ),
+                        const SizedBox(height: 20),
 
-                          const SizedBox(height: 20),
-
-                          // Kuis mengambil soal dari subkoleksi Firestore modul ini.
-                          PrimaryButton(
-                            'Kuis Pembelajaran',
-                            trailing: Icons.arrow_forward,
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => CloudQuizScreen(
-                                    modulId: id,
-                                    modulTitle: judul,
-                                  ),
+                        // Kuis mengambil soal dari subkoleksi Firestore modul ini.
+                        UserPrimaryButton(
+                          'Kuis Pembelajaran',
+                          icon: Icons.arrow_forward_rounded,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              userRoute(
+                                CloudQuizScreen(
+                                  modulId: id,
+                                  modulTitle: judul,
                                 ),
-                              );
-                            },
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -252,44 +244,84 @@ class _MateriSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final path = assetPath;
+    final youtube = youtubeUrl;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: OutlinedCard(
-        radius: 14,
-        padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: UserCard(
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'MATERI $number',
-              style: AppText.eyebrow(color: AppColors.primary),
+            Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: UserColors.tint,
+                  ),
+                  child: Text(
+                    '$number',
+                    style: UserText.base(
+                      size: 13,
+                      weight: FontWeight.w800,
+                      color: UserColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text('MATERI $number', style: UserText.eyebrow()),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text(title, style: AppText.base(size: 20, weight: FontWeight.w700)),
-            if (assetPath != null && assetPath!.isNotEmpty) ...[
-              const SizedBox(height: 4),
+            const SizedBox(height: 12),
+            Text(title, style: UserText.title()),
+            if (path != null && path.isNotEmpty) ...[
+              const SizedBox(height: 14),
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: assetPath!.toLowerCase().endsWith('.mp4')
-                    ? AssetVideoPlayer(assetPath: assetPath!)
+                borderRadius: BorderRadius.circular(14),
+                child: path.toLowerCase().endsWith('.mp4')
+                    ? AssetVideoPlayer(assetPath: path)
                     : Image.asset(
-                        assetPath!,
+                        path,
                         width: double.infinity,
-                        height: 150,
+                        height: 160,
                         fit: BoxFit.cover,
                         semanticLabel: 'Ilustrasi $title',
                         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                       ),
               ),
             ],
-            if (youtubeUrl != null && youtubeUrl!.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              YoutubeVideo(key: ValueKey(youtubeUrl), url: youtubeUrl!),
+            if (youtube != null && youtube.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: YoutubeVideo(key: ValueKey(youtube), url: youtube),
+              ),
             ],
-            const SizedBox(height: 12),
+            if (images.isNotEmpty) const SizedBox(height: 14),
             for (final bytes in images)
-              Padding(padding: const EdgeInsets.only(bottom: 8), child: Image.memory(bytes, height: 220, width: double.infinity, fit: BoxFit.contain, semanticLabel: 'Ilustrasi $title', errorBuilder: (_, __, ___) => const Text('Gambar tidak dapat dimuat'))),
-            Text(body, style: AppText.bodyText(size: 15)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.memory(
+                    bytes,
+                    height: 220,
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Ilustrasi $title',
+                    errorBuilder: (_, __, ___) => Text(
+                        'Gambar tidak dapat dimuat',
+                        style: UserText.caption()),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 4),
+            Text(body, style: UserText.body()),
           ],
         ),
       ),

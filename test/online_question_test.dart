@@ -16,24 +16,33 @@ void main() {
 
     test('menolak jumlah pilihan selain 4', () {
       expect(
-        () => OnlineQuestion.fromMap(
-            {'text': 'x', 'options': ['A', 'B'], 'correct': 0}),
+        () => OnlineQuestion.fromMap({
+          'text': 'x',
+          'options': ['A', 'B'],
+          'correct': 0
+        }),
         throwsFormatException,
       );
     });
 
     test('menolak indeks jawaban di luar rentang', () {
       expect(
-        () => OnlineQuestion.fromMap(
-            {'text': 'x', 'options': ['A', 'B', 'C', 'D'], 'correct': 4}),
+        () => OnlineQuestion.fromMap({
+          'text': 'x',
+          'options': ['A', 'B', 'C', 'D'],
+          'correct': 4
+        }),
         throwsFormatException,
       );
     });
 
     test('menolak teks soal kosong', () {
       expect(
-        () => OnlineQuestion.fromMap(
-            {'text': '  ', 'options': ['A', 'B', 'C', 'D'], 'correct': 0}),
+        () => OnlineQuestion.fromMap({
+          'text': '  ',
+          'options': ['A', 'B', 'C', 'D'],
+          'correct': 0
+        }),
         throwsFormatException,
       );
     });

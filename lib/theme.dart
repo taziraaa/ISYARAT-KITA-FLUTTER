@@ -44,7 +44,11 @@ class AppText {
       base(size: size, color: AppColors.body, height: 1.5);
   static TextStyle caption() => base(size: 13, color: AppColors.body);
   static TextStyle eyebrow({Color color = AppColors.body, double size = 11}) =>
-      base(size: size, weight: FontWeight.w700, color: color, letterSpacing: 0.6);
+      base(
+          size: size,
+          weight: FontWeight.w700,
+          color: color,
+          letterSpacing: 0.6);
   static TextStyle link({double size = 13}) =>
       base(size: size, weight: FontWeight.w700, color: AppColors.primary);
   static TextStyle button({Color color = Colors.white}) =>

@@ -54,7 +54,7 @@ class ModulService {
       'title': title.trim(),
       'description': description.trim(),
       'published': false,
-      'order': await _nextOrder(), 
+      'order': await _nextOrder(),
       'createdAt': FieldValue.serverTimestamp(),
     });
   }

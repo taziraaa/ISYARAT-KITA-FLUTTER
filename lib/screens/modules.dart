@@ -2,9 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
-import '../widgets.dart';
 import '../services/modul_service.dart';
+import '../user_ui/user_motion.dart';
+import '../user_ui/user_theme.dart';
+import '../user_ui/user_widgets.dart';
 import 'lesson.dart';
 
 /// Daftar modul user membaca sumber data Firestore yang sama dengan admin.
@@ -16,7 +17,10 @@ class ModulesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      return const Center(child: Text('Silakan login terlebih dahulu.'));
+      return const UserStateMessage(
+        icon: Icons.lock_outline_rounded,
+        text: 'Silakan login terlebih dahulu.',
+      );
     }
 
     final modulsStream =
@@ -27,30 +31,30 @@ class ModulesScreen extends StatelessWidget {
         .collection('progress')
         .snapshots();
 
-    return PageBody(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+    return UserPageBody(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
       children: [
-        const TabTitle('Modul Pembelajaran'),
-        Text(
-          'Pilih materi, pelajari langkah demi langkah, lalu uji pemahamanmu melalui kuis.',
-          style: AppText.bodyText(size: 14),
+        const UserReveal(
+          index: 0,
+          child: UserTabTitle(
+            'Modul Pembelajaran',
+            subtitle:
+                'Pilih materi, pelajari langkah demi langkah, lalu uji pemahamanmu melalui kuis.',
+          ),
         ),
-        const SizedBox(height: 18),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: modulsStream,
           builder: (context, moduleSnapshot) {
             if (moduleSnapshot.hasError) {
-              return const _MessageCard(
-                icon: Icons.cloud_off_outlined,
+              return const UserNotice(
+                icon: Icons.cloud_off_rounded,
                 text:
                     'Daftar modul belum dapat dimuat. Periksa koneksi internet lalu coba lagi.',
+                error: true,
               );
             }
             if (!moduleSnapshot.hasData) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(child: CircularProgressIndicator()),
-              );
+              return const UserLoading(height: 160);
             }
 
             final docs = moduleSnapshot.data!.docs
@@ -59,7 +63,7 @@ class ModulesScreen extends StatelessWidget {
             docs.sort(_compareModuleDocs);
 
             if (docs.isEmpty) {
-              return const _MessageCard(
+              return const UserNotice(
                 icon: Icons.menu_book_outlined,
                 text:
                     'Belum ada modul. Admin perlu menambahkan modul pembelajaran terlebih dahulu.',
@@ -70,10 +74,7 @@ class ModulesScreen extends StatelessWidget {
               stream: progressStream,
               builder: (context, progressSnapshot) {
                 if (!progressSnapshot.hasData && !progressSnapshot.hasError) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
+                  return const UserLoading(height: 160);
                 }
 
                 final progressByModule = <String, Map<String, dynamic>>{
@@ -89,70 +90,78 @@ class ModulesScreen extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: AppColors.tint,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.tintBorder),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Progres belajarmu', style: AppText.label()),
-                              Text(
-                                '${(ratio * 100).round()}%',
-                                style: AppText.base(
-                                  size: 22,
-                                  weight: FontWeight.w800,
-                                  color: AppColors.primary,
+                    UserReveal(
+                      index: 1,
+                      child: UserCard(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'PROGRES BELAJARMU',
+                                        style: UserText.eyebrow(),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        '$completedCount dari ${docs.length} modul',
+                                        style: UserText.heading(),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: LinearProgressIndicator(
-                              value: ratio,
-                              minHeight: 9,
-                              backgroundColor: Colors.white,
-                              valueColor: const AlwaysStoppedAnimation(
-                                AppColors.primary,
-                              ),
+                                Text(
+                                  '${(ratio * 100).round()}%',
+                                  style: UserText.base(
+                                    size: 30,
+                                    weight: FontWeight.w800,
+                                    color: UserColors.primary,
+                                    height: 1,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            progressSnapshot.hasError
-                                ? 'Progres belum dapat dimuat. Kamu tetap bisa membuka semua materi.'
-                                : '$completedCount dari ${docs.length} modul sudah memiliki hasil kuis.',
-                            style: AppText.caption(),
-                          ),
-                        ],
+                            const SizedBox(height: 14),
+                            UserProgressBar(ratio, height: 10),
+                            const SizedBox(height: 12),
+                            Text(
+                              progressSnapshot.hasError
+                                  ? 'Progres belum dapat dimuat. Kamu tetap bisa membuka semua materi.'
+                                  : '$completedCount dari ${docs.length} modul sudah memiliki hasil kuis.',
+                              style: UserText.caption(),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('Semua modul', style: AppText.section()),
-                        Text('${docs.length} materi', style: AppText.caption()),
-                      ],
+                    const SizedBox(height: 28),
+                    UserReveal(
+                      index: 2,
+                      child: UserSectionHeader(
+                        'Semua modul',
+                        trailingText: '${docs.length} materi',
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    for (var i = 0; i < docs.length; i++) ...[
-                      _ModuleCard(
-                        key: ValueKey(docs[i].id),
-                        index: i,
-                        document: docs[i],
-                        progress: progressByModule[docs[i].id],
+                    for (var i = 0; i < docs.length; i++)
+                      UserReveal(
+                        key: ValueKey('reveal-${docs[i].id}'),
+                        index: i + 3,
+                        child: _ModuleTimelineItem(
+                          key: ValueKey(docs[i].id),
+                          index: i,
+                          isLast: i == docs.length - 1,
+                          document: docs[i],
+                          progress: progressByModule[docs[i].id],
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                    ],
                   ],
                 );
               },
@@ -183,16 +192,97 @@ class ModulesScreen extends StatelessWidget {
   }
 }
 
-class _ModuleCard extends StatelessWidget {
+/// Satu modul pada jalur belajar: penanda urutan di kiri, kartu di kanan.
+class _ModuleTimelineItem extends StatelessWidget {
   final int index;
+  final bool isLast;
   final QueryDocumentSnapshot<Map<String, dynamic>> document;
   final Map<String, dynamic>? progress;
 
-  const _ModuleCard({
+  const _ModuleTimelineItem({
     super.key,
     required this.index,
+    required this.isLast,
     required this.document,
     required this.progress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDone = progress?['lastScore'] is num;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 32,
+            child: Column(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDone ? UserColors.primary : Colors.white,
+                    border: Border.all(
+                      color: isDone ? UserColors.primary : UserColors.border,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: isDone
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        )
+                      : Text(
+                          '${index + 1}',
+                          style: UserText.base(
+                            size: 12,
+                            weight: FontWeight.w700,
+                            color: UserColors.primary,
+                          ),
+                        ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: UserColors.border,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+              child: _ModuleCard(
+                index: index,
+                document: document,
+                isDone: isDone,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModuleCard extends StatelessWidget {
+  final int index;
+  final QueryDocumentSnapshot<Map<String, dynamic>> document;
+  final bool isDone;
+
+  const _ModuleCard({
+    required this.index,
+    required this.document,
+    required this.isDone,
   });
 
   @override
@@ -201,127 +291,87 @@ class _ModuleCard extends StatelessWidget {
     final title = (data['title'] ?? 'Modul ${index + 1}').toString();
     final description =
         (data['description'] ?? 'Materi pembelajaran BISINDO').toString();
-    final assetPath = data['coverAsset']?.toString();
-    final score = progress?['lastScore'];
-    final isDone = score is num;
+    final assetPath = data['coverAsset']?.toString() ?? '';
+    final hasCover = assetPath.isNotEmpty;
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(
-        milliseconds: 280 + (index * 55).clamp(0, 330).toInt(),
+    final cover = ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: 84,
+        height: 84,
+        child: hasCover
+            ? Image.asset(
+                assetPath,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _coverFallback(index),
+              )
+            : _coverFallback(index),
       ),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) => Opacity(
-        opacity: value,
-        child: Transform.translate(
-          offset: Offset(0, 12 * (1 - value)),
-          child: child,
-        ),
+    );
+
+    return UserCard(
+      padding: const EdgeInsets.all(12),
+      radius: 18,
+      borderColor: isDone ? UserColors.primary.withValues(alpha: 0.35) : null,
+      onTap: () => Navigator.of(context).push(
+        userRoute(LessonScreen(moduleId: document.id)),
       ),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => LessonScreen(moduleId: document.id),
-            ),
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDone ? AppColors.tintBorder : AppColors.border,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.ink.withValues(alpha: 0.035),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Row(
+      child: Row(
+        children: [
+          hasCover
+              ? Hero(tag: 'modul-cover-${document.id}', child: cover)
+              : cover,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: 104,
-                    height: 104,
-                    child: assetPath != null && assetPath.isNotEmpty
-                        ? Image.asset(
-                            assetPath,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _coverFallback(index),
-                          )
-                        : _coverFallback(index),
+                Text(
+                  'MODUL ${(index + 1).toString().padLeft(2, '0')}',
+                  style: UserText.eyebrow(),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: UserText.base(
+                    size: 15.5,
+                    weight: FontWeight.w700,
+                    height: 1.3,
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'MODUL ${(index + 1).toString().padLeft(2, '0')}',
-                        style: AppText.eyebrow(color: AppColors.primary),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.base(size: 16, weight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.caption(),
-                      ),
-                      const SizedBox(height: 9),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDone
-                                  ? const Color(0xFFE7F5EE)
-                                  : AppColors.tint,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              isDone ? 'Selesai' : 'Siap dipelajari',
-                              style: AppText.base(
-                                size: 11,
-                                weight: FontWeight.w700,
-                                color: isDone
-                                    ? const Color(0xFF277A50)
-                                    : AppColors.primary,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          const Icon(
-                            Icons.arrow_forward_rounded,
-                            color: AppColors.primary,
-                            size: 20,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: UserText.caption(),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Flexible(
+                      child: isDone
+                          ? const UserBadge(
+                              'Selesai',
+                              icon: Icons.check_rounded,
+                              solid: true,
+                            )
+                          : const UserBadge('Siap dipelajari'),
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: UserColors.primary,
+                      size: 20,
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -335,36 +385,13 @@ class _ModuleCard extends StatelessWidget {
       Icons.forum_outlined,
     ];
     return Container(
-      color: AppColors.tint,
+      color: UserColors.tint,
       alignment: Alignment.center,
       child: Icon(
         icons[index % icons.length],
-        size: 42,
-        color: AppColors.primary,
+        size: 36,
+        color: UserColors.primary,
       ),
     );
   }
-}
-
-class _MessageCard extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  const _MessageCard({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.field,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.primary, size: 28),
-            const SizedBox(width: 14),
-            Expanded(child: Text(text, style: AppText.bodyText())),
-          ],
-        ),
-      );
 }

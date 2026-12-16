@@ -210,8 +210,9 @@ class ResultScreen extends StatelessWidget {
     }
     final wrong = quizQuestions.length - correct;
     final score = (correct / quizQuestions.length * 100).round();
-    final verdict =
-        score >= 90 ? 'Sangat bagus!' : (score >= 70 ? 'Bagus!' : 'Terus berlatih!');
+    final verdict = score >= 90
+        ? 'Sangat bagus!'
+        : (score >= 70 ? 'Bagus!' : 'Terus berlatih!');
 
     final nextIndex = moduleIndex + 1;
     final hasNext = nextIndex < modules.length;
@@ -253,8 +254,7 @@ class ResultScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Center(
-                    child: Text('Hebat, ${s.firstName}!',
-                        style: AppText.h2()),
+                    child: Text('Hebat, ${s.firstName}!', style: AppText.h2()),
                   ),
                   const SizedBox(height: 10),
                   Center(

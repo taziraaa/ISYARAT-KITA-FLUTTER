@@ -18,7 +18,12 @@ void main() {
 
   test('gambar materi dan soal tersimpan', () async {
     final bytes = Uint8List.fromList([1, 2, 3]);
-    final modul = Modul('Media', materi: [Materi('Judul', 'Isi', images: [bytes])], quiz: [Question('Soal?', [Option('A'), Option('B'), Option('C'), Option('D')], image: bytes)]);
+    final modul = Modul('Media', materi: [
+      Materi('Judul', 'Isi', images: [bytes])
+    ], quiz: [
+      Question('Soal?', [Option('A'), Option('B'), Option('C'), Option('D')],
+          image: bytes)
+    ]);
     await service.simpanModul('modul-01', modul);
     final result = await service.ambilModul('modul-01');
     expect(result.materi.single.images.single, bytes);

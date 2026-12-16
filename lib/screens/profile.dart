@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../cloud_auth_gate.dart';
 import '../components/firebase_progress_card.dart';
-import '../theme.dart';
-import '../widgets.dart';
+import '../user_ui/user_motion.dart';
+import '../user_ui/user_theme.dart';
+import '../user_ui/user_widgets.dart';
 
 // ───────────────────────── PROFILE ─────────────────────────
 
@@ -17,186 +18,137 @@ class ProfileScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      return const Center(
-        child: Text('Silakan login terlebih dahulu.'),
+      return const UserStateMessage(
+        icon: Icons.lock_outline_rounded,
+        text: 'Silakan login terlebih dahulu.',
       );
     }
 
-    return PageBody(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+    return UserPageBody(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
       children: [
-        const TabTitle('Profile'),
-        const SizedBox(height: 18),
+        const UserReveal(index: 0, child: UserTabTitle('Profile')),
 
-        const Center(
-          child: AvatarCircle(
-            size: 88,
-            iconSize: 60,
+        // NAMA USER DARI FIRESTORE
+        UserReveal(
+          index: 1,
+          child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('users')
+                .doc(user.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const UserNotice(
+                  icon: Icons.cloud_off_rounded,
+                  text: 'Gagal memuat nama pengguna.',
+                  error: true,
+                );
+              }
+
+              if (!snapshot.hasData) {
+                return const UserLoading(height: 160);
+              }
+
+              final nama = snapshot.data?.data()?['name']?.toString() ??
+                  'Pengguna IsyaratKita';
+
+              return UserCard(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    UserAvatar(name: nama, size: 68),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nama,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: UserText.title(),
+                          ),
+                          const SizedBox(height: 4),
+                          // EMAIL DARI FIREBASE AUTHENTICATION
+                          Text(
+                            user.email ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: UserText.body(size: 14),
+                          ),
+                          const SizedBox(height: 10),
+                          const UserBadge(
+                            'PELAJAR BISINDO',
+                            icon: Icons.school_outlined,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
-        // NAMA USER DARI FIRESTORE
-        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .snapshots(),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return const Center(
-                child: Text('Gagal memuat nama pengguna.'),
-              );
-            }
+        // PROGRES DARI CLOUD FIRESTORE
+        const UserReveal(index: 2, child: FirebaseProgressCard()),
 
-            if (!snapshot.hasData) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            }
+        const SizedBox(height: 16),
 
-            final nama = snapshot.data?.data()?['name']?.toString() ??
-                'Pengguna IsyaratKita';
-
-            return Center(
-              child: Text(
-                nama,
-                textAlign: TextAlign.center,
-                style: AppText.base(
-                  size: 22,
-                  weight: FontWeight.w700,
-                ),
-              ),
-            );
-          },
+        // INFORMASI PROGRES
+        const UserReveal(
+          index: 3,
+          child: UserNotice(
+            icon: Icons.trending_up_rounded,
+            title: 'Teruskan langkah baikmu',
+            text: 'Pantau perkembangan belajarmu melalui '
+                'hasil kuis yang tersimpan di akun Firebase.',
+          ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 24),
 
-        // EMAIL DARI FIREBASE AUTHENTICATION
-        Center(
-          child: Text(
-            user.email ?? '',
-            style: AppText.base(
-              size: 15,
-              color: AppColors.body,
+        // MENU PROFIL
+        UserReveal(
+          index: 4,
+          child: UserCard(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Column(
+              children: [
+                _MenuRow(
+                  title: 'Edit Profil',
+                  subtitle: 'Informasi akun pengguna',
+                  icon: Icons.manage_accounts_outlined,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      userRoute(const EditProfileScreen()),
+                    );
+                  },
+                ),
+                const Divider(indent: 16, endIndent: 16),
+                _MenuRow(
+                  title: 'Keluar',
+                  subtitle: 'Akhiri sesi di perangkat ini',
+                  icon: Icons.logout_rounded,
+                  danger: true,
+                  onTap: () => _confirmLogout(context),
+                ),
+              ],
             ),
           ),
         ),
 
-        const SizedBox(height: 10),
-
-        const Center(
-          child: PillChip(
-            'PELAJAR BISINDO',
-            size: 11,
-            upper: true,
-          ),
-        ),
-
-        const SizedBox(height: 26),
-
-        // PROGRES DARI CLOUD FIRESTORE
-        const FirebaseProgressCard(),
-
-        const SizedBox(height: 20),
-
-        // INFORMASI PROGRES
-        TintCard(
-          radius: 14,
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            18,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Teruskan langkah baikmu',
-                style: AppText.section(),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Pantau perkembangan belajarmu melalui '
-                'hasil kuis yang tersimpan di akun Firebase.',
-                style: AppText.bodyText(size: 14),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        // MENU PROFIL
-        OutlinedCard(
-          radius: 16,
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            4,
-            16,
-            4,
-          ),
-          child: Column(
-            children: [
-              _MenuRow(
-                title: 'Edit Profil',
-                subtitle: 'Informasi akun pengguna',
-                icon: Icons.manage_accounts_outlined,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const EditProfileScreen(),
-                    ),
-                  );
-                },
-              ),
-              const Divider(
-                height: 1,
-                color: AppColors.border,
-              ),
-              InkWell(
-                onTap: () => _confirmLogout(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 18,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.logout,
-                        size: 24,
-                        color: AppColors.error,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Keluar',
-                        style: AppText.base(
-                          size: 16,
-                          weight: FontWeight.w700,
-                          color: AppColors.error,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
 
         Center(
           child: Text(
             'IsyaratKita • Belajar untuk saling mengerti',
             textAlign: TextAlign.center,
-            style: AppText.base(
-              size: 13,
-              color: AppColors.body,
-            ),
+            style: UserText.caption(),
           ),
         ),
       ],
@@ -211,53 +163,63 @@ class _MenuRow extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final VoidCallback onTap;
+  final bool danger;
 
   const _MenuRow({
     required this.title,
     required this.subtitle,
     required this.icon,
     required this.onTap,
+    this.danger = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: 16,
-        ),
-        child: Row(
-          children: [
-            const SizedBox(width: 2),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppText.base(
-                      size: 16,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: AppText.base(
-                      size: 13,
-                      color: AppColors.body,
-                    ),
-                  ),
-                ],
+    final color = danger ? UserColors.error : UserColors.primary;
+
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: danger ? UserColors.errorBg : UserColors.tint,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, size: 22, color: color),
               ),
-            ),
-            Icon(
-              icon,
-              size: 24,
-              color: AppColors.primary,
-            ),
-          ],
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: UserText.base(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: danger ? UserColors.error : UserColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: UserText.caption()),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: UserColors.muted,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -269,57 +231,33 @@ class _MenuRow extends StatelessWidget {
 Future<void> _confirmLogout(
   BuildContext context,
 ) async {
-  final konfirmasi = await showDialog<bool>(
+  final konfirmasi = await showUserDialog<bool>(
     context: context,
-    barrierColor: kScrim,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(
-        horizontal: 24,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(
-              Icons.logout,
-              size: 28,
-              color: AppColors.primary,
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Keluar dari akun?',
-              style: AppText.base(
-                size: 22,
-                weight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Progres belajarmu tetap tersimpan '
-              'di Firebase. Kamu perlu login kembali '
-              'untuk mengakses aplikasi.',
-              style: AppText.bodyText(size: 15),
-            ),
-            const SizedBox(height: 22),
-            PrimaryButton(
-              'Ya, Keluar',
-              onTap: () => Navigator.pop(ctx, true),
-            ),
-            const SizedBox(height: 12),
-            OutlineButtonX(
-              'Batal',
-              onTap: () => Navigator.pop(ctx, false),
-            ),
-          ],
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const UserIconBox(icon: Icons.logout_rounded, size: 52),
+        const SizedBox(height: 18),
+        Text('Keluar dari akun?', style: UserText.title()),
+        const SizedBox(height: 10),
+        Text(
+          'Progres belajarmu tetap tersimpan '
+          'di Firebase. Kamu perlu login kembali '
+          'untuk mengakses aplikasi.',
+          style: UserText.body(size: 14),
         ),
-      ),
+        const SizedBox(height: 24),
+        UserPrimaryButton(
+          'Ya, Keluar',
+          onTap: () => Navigator.pop(ctx, true),
+        ),
+        const SizedBox(height: 12),
+        UserOutlineButton(
+          'Batal',
+          onTap: () => Navigator.pop(ctx, false),
+        ),
+      ],
     ),
   );
 
@@ -336,9 +274,7 @@ Future<void> _confirmLogout(
       context,
       rootNavigator: true,
     ).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => const CloudAuthGate(),
-      ),
+      userRoute(const CloudAuthGate()),
       (route) => false,
     );
   } catch (e) {
@@ -362,104 +298,90 @@ class EditProfileScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(
-          child: Text('Silakan login kembali.'),
+      return const UserScaffold(
+        body: UserStateMessage(
+          icon: Icons.lock_outline_rounded,
+          text: 'Silakan login kembali.',
         ),
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const BackHeader('Edit Profil'),
-            Expanded(
-              child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(user.uid)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return const Center(
-                      child: Text(
-                        'Gagal membaca informasi akun.',
+    return UserScaffold(
+      body: Column(
+        children: [
+          const UserBackHeader('Edit Profil'),
+          Expanded(
+            child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(user.uid)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const UserStateMessage(
+                    icon: Icons.cloud_off_rounded,
+                    text: 'Gagal membaca informasi akun.',
+                  );
+                }
+
+                if (!snapshot.hasData) {
+                  return const UserLoading();
+                }
+
+                final nama = snapshot.data?.data()?['name']?.toString() ??
+                    'Pengguna IsyaratKita';
+
+                return UserPageBody(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  children: [
+                    UserReveal(
+                      index: 0,
+                      child: Center(
+                        child: UserAvatar(name: nama, size: 88),
                       ),
-                    );
-                  }
-
-                  if (!snapshot.hasData) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  }
-
-                  final nama = snapshot.data?.data()?['name']?.toString() ??
-                      'Pengguna IsyaratKita';
-
-                  return PageBody(
-                    padding: const EdgeInsets.fromLTRB(
-                      20,
-                      0,
-                      20,
-                      24,
                     ),
-                    children: [
-                      const SizedBox(height: 8),
-                      const Center(
-                        child: AvatarCircle(
-                          size: 96,
-                          iconSize: 66,
-                          ring: true,
-                        ),
-                      ),
-                      const SizedBox(height: 26),
-                      Text(
+                    const SizedBox(height: 20),
+                    UserReveal(
+                      index: 1,
+                      child: Text(
                         'Informasi akun yang tersimpan '
                         'di Firebase.',
-                        style: AppText.bodyText(
-                          size: 15,
-                        ),
+                        textAlign: TextAlign.center,
+                        style: UserText.body(size: 14),
                       ),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Nama lengkap',
-                        style: AppText.label(),
+                    ),
+                    const SizedBox(height: 24),
+                    UserReveal(
+                      index: 2,
+                      child: _NamaForm(uid: user.uid, nama: nama),
+                    ),
+                    const SizedBox(height: 20),
+                    UserReveal(
+                      index: 3,
+                      child: UserReadOnlyField(
+                        label: 'Alamat email',
+                        value: user.email ?? '',
                       ),
-                      const SizedBox(height: 8),
-                      _NamaForm(uid: user.uid, nama: nama),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Alamat email',
-                        style: AppText.label(),
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        initialValue: user.email ?? '',
-                        readOnly: true,
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      const InfoBox(
-                        icon: Icons.info_outline,
+                    ),
+                    const SizedBox(height: 16),
+                    const UserReveal(
+                      index: 4,
+                      child: UserNotice(
+                        icon: Icons.info_outline_rounded,
                         text: 'Email belum bisa diubah.',
                       ),
-                      const SizedBox(height: 34),
-                      PrimaryButton(
-                        'Kembali ke Profil',
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                    ],
-                  );
-                },
-              ),
+                    ),
+                    const SizedBox(height: 32),
+                    UserOutlineButton(
+                      'Kembali ke Profil',
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -512,13 +434,20 @@ class _NamaFormState extends State<_NamaForm> {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(
+          UserField(
+            label: 'Nama lengkap',
+            hint: 'Masukkan nama lengkap',
             controller: _controller,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            prefixIcon: Icons.person_outline_rounded,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) {
+              if (!_loading) _simpan();
+            },
           ),
-          const SizedBox(height: 12),
-          PrimaryButton(
+          const SizedBox(height: 14),
+          UserPrimaryButton(
             _loading ? 'Menyimpan...' : 'Simpan Nama',
+            loading: _loading,
             onTap: _loading ? null : _simpan,
           ),
         ],

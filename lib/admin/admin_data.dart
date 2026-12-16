@@ -24,8 +24,9 @@ class Question {
   List<Option> options;
   int correct;
   Question(this.text, this.options, {this.correct = 0, this.image});
-  Question copy() => Question(text, [for (final o in options) Option(o.text, o.image)],
-      correct: correct, image: image);
+  Question copy() =>
+      Question(text, [for (final o in options) Option(o.text, o.image)],
+          correct: correct, image: image);
 }
 
 class Materi {
@@ -36,12 +37,17 @@ class Materi {
   List<String> videos; // nama file video
   String? youtubeUrl;
   Materi(this.title, this.body,
-      {this.assetPath, this.youtubeUrl, List<Uint8List>? images, List<String>? videos})
+      {this.assetPath,
+      this.youtubeUrl,
+      List<Uint8List>? images,
+      List<String>? videos})
       : images = images ?? [],
         videos = videos ?? [];
   Materi copy() => Materi(title, body,
-      assetPath: assetPath, youtubeUrl: youtubeUrl,
-      images: [...images], videos: [...videos]);
+      assetPath: assetPath,
+      youtubeUrl: youtubeUrl,
+      images: [...images],
+      videos: [...videos]);
 }
 
 class Modul {
@@ -62,14 +68,38 @@ class Modul {
 }
 
 const _files = [
-  'A.jpeg', 'B.png', 'C.png', 'D.png', 'E.png', 'F.png', 'G.png', 'H.png',
-  'I.png', 'J.mp4', 'K.png', 'L.png', 'M.png', 'N.png', 'O.png', 'P.png', 'Q.png', 'R.mp4', 'S.png',
-  'T.png', 'U.png', 'V.png', 'W.png', 'X.png', 'Y.mp4', 'Z.png',
+  'A.jpeg',
+  'B.png',
+  'C.png',
+  'D.png',
+  'E.png',
+  'F.png',
+  'G.png',
+  'H.png',
+  'I.png',
+  'J.mp4',
+  'K.png',
+  'L.png',
+  'M.png',
+  'N.png',
+  'O.png',
+  'P.png',
+  'Q.png',
+  'R.mp4',
+  'S.png',
+  'T.png',
+  'U.png',
+  'V.png',
+  'W.png',
+  'X.png',
+  'Y.mp4',
+  'Z.png',
 ];
 
 class AdminStore extends ChangeNotifier {
   final assets = <SignAsset>[
-    for (final f in _files) SignAsset(f.split('.').first, path: 'assets/images/$f')
+    for (final f in _files)
+      SignAsset(f.split('.').first, path: 'assets/images/$f')
   ];
 
   final moduls = <Modul>[
@@ -106,4 +136,3 @@ class AdminStore extends ChangeNotifier {
 }
 
 final adminStore = AdminStore();
-

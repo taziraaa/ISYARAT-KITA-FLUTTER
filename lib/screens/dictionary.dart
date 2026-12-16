@@ -1,12 +1,14 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
-import '../data.dart';
-import '../theme.dart';
-import '../widgets.dart';
-import '../asset_video_player.dart';
 import '../admin/admin_data.dart';
+import '../asset_video_player.dart';
+import '../data.dart';
 import '../services/kamus_service.dart';
+import '../user_ui/user_motion.dart';
+import '../user_ui/user_theme.dart';
+import '../user_ui/user_widgets.dart';
 
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({super.key});
@@ -38,8 +40,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     super.dispose();
   }
 
-  void _open(Word w) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => WordDetailScreen(word: w)));
+  void _open(Word w) =>
+      Navigator.of(context).push(userRoute(WordDetailScreen(word: w)));
 
   /// Kata bawaan + kata dari admin, tanpa dobel.
   List<Word> _semuaKata() {
@@ -62,73 +64,84 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       return kata.contains(cari) && kata != cari;
     }).toList();
 
-    return PageBody(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+    return UserPageBody(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
       children: [
-        const TabTitle('Kamus BISINDO'),
-        const SizedBox(height: 4),
-        Text('Temukan kosakata, pahami isyaratnya.',
-            style: AppText.bodyText(size: 15)),
-        const SizedBox(height: 14),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: Image.asset(
-            'assets/modules/kamus_abjad.png',
-            width: double.infinity,
-            height: 116,
-            fit: BoxFit.cover,
-            semanticLabel: 'Ilustrasi indeks abjad A sampai Z',
+        const UserReveal(
+          index: 0,
+          child: UserTabTitle(
+            'Kamus BISINDO',
+            subtitle: 'Temukan kosakata, pahami isyaratnya.',
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Pilih huruf A–Z untuk melihat aset visual yang tersedia.',
-          style: AppText.caption(),
-        ),
-        const SizedBox(height: 16),
-        _SearchField(
-          controller: _controller,
-          onChanged: (_) => setState(() {}),
-          onClear: () => setState(_controller.clear),
-        ),
-        const SizedBox(height: 16),
-        if (!searching) ...[
-          Text('Pilih huruf A–Z',
-              style: AppText.base(size: 14, weight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 7,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+        UserReveal(
+          index: 1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final l in _letters.split(''))
-                _LetterTile(
-                  letter: l,
-                  selected: l == _letter,
-                  onTap: () => setState(() => _letter = l),
+              _SearchField(
+                controller: _controller,
+                onChanged: (_) => setState(() {}),
+                onClear: () => setState(_controller.clear),
+              ),
+              if (!searching) ...[
+                const SizedBox(height: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(UserRadius.card),
+                  child: Image.asset(
+                    'assets/modules/kamus_abjad.png',
+                    width: double.infinity,
+                    height: 116,
+                    fit: BoxFit.cover,
+                    semanticLabel: 'Ilustrasi indeks abjad A sampai Z',
+                  ),
                 ),
+              ],
             ],
           ),
-          const SizedBox(height: 26),
-        ],
+        ),
+        const SizedBox(height: 20),
+        if (!searching)
+          UserReveal(
+            key: const ValueKey('kamus-huruf'),
+            index: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Pilih huruf A–Z', style: UserText.label()),
+                const SizedBox(height: 4),
+                const SizedBox(height: 12),
+                GridView.extent(
+                  maxCrossAxisExtent: 52,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    for (final l in _letters.split(''))
+                      _LetterTile(
+                        letter: l,
+                        selected: l == _letter,
+                        onTap: () => setState(() => _letter = l),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        if (!searching) const SizedBox(height: 28),
         if (searching && RegExp(r'[A-Za-z]').hasMatch(_query)) ...[
-          Text(_query.toUpperCase(), style: AppText.section()),
+          Text(_query.toUpperCase(), style: UserText.title()),
           const SizedBox(height: 14),
           _IsiKata(_query),
-          const SizedBox(height: 26),
+          const SizedBox(height: 28),
         ],
         if (!searching || results.isNotEmpty) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(searching ? 'Kosakata terkait' : 'Kosakata huruf $_letter',
-                  style: AppText.section()),
-              Text('${results.length} kata', style: AppText.caption()),
-            ],
+          UserSectionHeader(
+            searching ? 'Kosakata terkait' : 'Kosakata huruf $_letter',
+            trailingText: '${results.length} kata',
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
         ],
         if (results.isEmpty && !searching)
           Padding(
@@ -136,7 +149,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             child: Center(
               child: Text(
                 'Belum ada kosakata untuk huruf $_letter.',
-                style: AppText.caption(),
+                style: UserText.caption(),
               ),
             ),
           ),
@@ -161,45 +174,51 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasText = controller.text.isNotEmpty;
-    return Container(
-      height: 56,
+    return AnimatedContainer(
+      duration: userDuration(context, kUserFast),
+      height: 54,
       decoration: BoxDecoration(
-        color: AppColors.tint,
-        borderRadius: BorderRadius.circular(28),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(UserRadius.field),
         border: Border.all(
-            color: hasText ? AppColors.primary : AppColors.tintBorder,
-            width: hasText ? 1.5 : 1),
+          color: hasText ? UserColors.primary : UserColors.border,
+          width: hasText ? 1.6 : 1.2,
+        ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.only(left: 16, right: 6),
       child: Row(
         children: [
-          const Icon(Icons.search, size: 26, color: AppColors.primary),
+          const Icon(Icons.search_rounded, size: 22, color: UserColors.primary),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: controller,
               onChanged: onChanged,
-              cursorColor: AppColors.primary,
-              style: AppText.base(size: 16, color: AppColors.ink),
+              cursorColor: UserColors.primary,
+              style: UserText.base(size: 15),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: 'Cari kosakata...',
-                hintStyle: AppText.base(size: 16, color: AppColors.body),
+                hintStyle: UserText.base(size: 15, color: UserColors.muted),
                 isCollapsed: true,
               ),
             ),
           ),
           if (hasText)
-            InkResponse(
-              onTap: onClear,
-              child: const Icon(Icons.close, size: 24, color: AppColors.primary),
+            IconButton(
+              tooltip: 'Hapus pencarian',
+              onPressed: onClear,
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 20,
+                color: UserColors.body,
+              ),
             ),
         ],
       ),
     );
   }
 }
-
 
 class _LetterTile extends StatelessWidget {
   final String letter;
@@ -214,107 +233,37 @@ class _LetterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: adminStore,
-      builder: (context, _) {
-        SignAsset? signAsset;
-
-        for (final item in adminStore.assets) {
-          if (item.key.toUpperCase() == letter.toUpperCase()) {
-            signAsset = item;
-            break;
-          }
-        }
-
-        final path = signAsset?.path;
-        final bytes = signAsset?.bytes;
-        final isVideo = signAsset?.isVideo == true;
-
-        return InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: selected
-                    ? AppColors.primary
-                    : AppColors.border,
-              ),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (bytes != null)
-                        Image.memory(
-                          bytes,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) =>
-                              _letterFallback(),
-                        )
-                      else if (path != null && !isVideo)
-                        Image.asset(
-                          path,
-                          semanticLabel: 'Gambar isyarat BISINDO',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) =>
-                              _letterFallback(),
-                        )
-                      else
-                        _letterFallback(),
-                      if (isVideo)
-                        const Center(
-                          child: Icon(
-                            Icons.play_circle_fill,
-                            size: 34,
-                            color: Colors.white,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    letter,
-                    style: AppText.base(
-                      size: 18,
-                      weight: FontWeight.w800,
-                      color: selected ? Colors.white : AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Huruf $letter',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(UserRadius.field),
+        child: AnimatedContainer(
+          duration: userDuration(context, kUserFast),
+          curve: Curves.easeOut,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? UserColors.primary : Colors.white,
+            borderRadius: BorderRadius.circular(UserRadius.field),
+            border: Border.all(
+              color: selected ? UserColors.primary : UserColors.border,
             ),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _letterFallback() {
-    return Container(
-      color: AppColors.tint,
-      alignment: Alignment.center,
-      child: Text(
-        letter,
-        style: AppText.base(
-          size: 32,
-          weight: FontWeight.w800,
-          color: AppColors.primary,
+          child: Text(
+            letter,
+            style: UserText.base(
+              size: 17,
+              weight: FontWeight.w800,
+              color: selected ? Colors.white : UserColors.ink,
+            ),
+          ),
         ),
       ),
     );
   }
 }
-
 
 class _WordTile extends StatelessWidget {
   final Word word;
@@ -322,39 +271,53 @@ class _WordTile extends StatelessWidget {
   const _WordTile({required this.word, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => OutlinedCard(
-        radius: 14,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+  Widget build(BuildContext context) => UserCard(
+        radius: 16,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         onTap: onTap,
         child: Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 44,
+              height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.tint,
-                borderRadius: BorderRadius.circular(10),
+                color: UserColors.tint,
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(word.letter,
-                  style: AppText.base(
-                      size: 22,
-                      weight: FontWeight.w700,
-                      color: AppColors.primary)),
+              child: Text(
+                word.letter,
+                style: UserText.base(
+                  size: 20,
+                  weight: FontWeight.w800,
+                  color: UserColors.primary,
+                ),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(word.word,
-                      style: AppText.base(size: 17, weight: FontWeight.w700)),
-                  const SizedBox(height: 3),
-                  Text(word.subtitle, style: AppText.caption()),
+                  Text(
+                    word.word,
+                    style: UserText.base(size: 16, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    word.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: UserText.caption(),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 26, color: AppColors.primary),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 24,
+              color: UserColors.primary,
+            ),
           ],
         ),
       );
@@ -367,41 +330,57 @@ class WordDetailScreen extends StatelessWidget {
   const WordDetailScreen({super.key, required this.word});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Column(
-            children: [
-              const BackHeader('Detail Kata'),
-              Expanded(
-                child: PageBody(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: PillChip(word.category.toUpperCase(),
-                          size: 11, upper: true),
+  Widget build(BuildContext context) => UserScaffold(
+        body: Column(
+          children: [
+            const UserBackHeader('Detail Kata'),
+            Expanded(
+              child: UserPageBody(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                children: [
+                  UserReveal(
+                    index: 0,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: UserBadge(word.category.toUpperCase()),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          word.word.toUpperCase(),
+                          style: UserText.base(
+                            size: 34,
+                            weight: FontWeight.w800,
+                            height: 1.1,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
-                    Text(word.word.toUpperCase(),
-                        style: AppText.base(
-                            size: 32, weight: FontWeight.w800, height: 1.1)),
-                    const SizedBox(height: 18),
-                    _IsiKata(word.word),
-                    const SizedBox(height: 22),
-                    const TipCard(
+                  ),
+                  const SizedBox(height: 22),
+                  UserReveal(index: 1, child: _IsiKata(word.word)),
+                  const SizedBox(height: 22),
+                  const UserReveal(
+                    index: 2,
+                    child: UserNotice(
+                      icon: Icons.lightbulb_outline_rounded,
                       title: 'Tips mengeja',
                       text:
                           'Eja dengan tempo konsisten. Beri jeda singkat antarhuruf dan pastikan kedua tangan terlihat jelas.',
                     ),
-                    const SizedBox(height: 22),
-                    OutlineButtonX('Kembali ke Kamus',
-                        onTap: () => Navigator.of(context).pop()),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 22),
+                  UserOutlineButton(
+                    'Kembali ke Kamus',
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
 }
@@ -434,16 +413,24 @@ class _IsiKata extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Gerakan Per Kata', style: AppText.section()),
+            Text('Gerakan Per Kata', style: UserText.heading()),
             const SizedBox(height: 10),
             if (gambar != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.memory(
-                  gambar,
-                  height: 220,
-                  fit: BoxFit.contain,
-                  gaplessPlayback: true,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(UserRadius.card),
+                  border: Border.all(color: UserColors.border),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.memory(
+                    gambar,
+                    height: 220,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                  ),
                 ),
               )
             else
@@ -451,14 +438,16 @@ class _IsiKata extends StatelessWidget {
                 height: 120,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.tint,
-                  borderRadius: BorderRadius.circular(14),
+                  color: UserColors.tint,
+                  borderRadius: BorderRadius.circular(UserRadius.card),
                 ),
-                child:
-                    Text('Asset belum ditambahkan', style: AppText.caption()),
+                child: Text(
+                  'Asset belum ditambahkan',
+                  style: UserText.caption(),
+                ),
               ),
-            const SizedBox(height: 22),
-            Text('Ejaan Per Huruf', style: AppText.section()),
+            const SizedBox(height: 24),
+            Text('Ejaan Per Huruf', style: UserText.heading()),
             const SizedBox(height: 10),
             LayoutBuilder(builder: (context, c) {
               const gap = 14.0;
@@ -482,8 +471,6 @@ class _IsiKata extends StatelessWidget {
     );
   }
 }
-
-
 
 class _LetterCard extends StatelessWidget {
   final String letter;
@@ -531,11 +518,10 @@ class _LetterCard extends StatelessWidget {
                           path,
                           fit: BoxFit.contain,
                           width: double.infinity,
-                          errorBuilder: (_, __, ___) =>
-                              _fallbackLetter(),
+                          errorBuilder: (_, __, ___) => _fallbackLetter(),
                         )
                       : (spellAssets[letter] != null
-                          ? SignImage(
+                          ? UserSignImage(
                               spellAssets[letter]!,
                               radius: 12,
                             )
@@ -544,8 +530,8 @@ class _LetterCard extends StatelessWidget {
           );
         }
 
-        return OutlinedCard(
-          radius: 14,
+        return UserCard(
+          radius: 16,
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,16 +541,13 @@ class _LetterCard extends StatelessWidget {
                 children: [
                   Text(
                     letter,
-                    style: AppText.base(
-                      size: 24,
+                    style: UserText.base(
+                      size: 22,
                       weight: FontWeight.w800,
-                      color: AppColors.primary,
+                      color: UserColors.primary,
                     ),
                   ),
-                  Text(
-                    'EJAAN',
-                    style: AppText.eyebrow(size: 11),
-                  ),
+                  Text('EJAAN', style: UserText.eyebrow(color: UserColors.body)),
                 ],
               ),
               const SizedBox(height: 10),
@@ -578,17 +561,16 @@ class _LetterCard extends StatelessWidget {
 
   Widget _fallbackLetter() {
     return Container(
-      color: AppColors.tint,
+      color: UserColors.tint,
       alignment: Alignment.center,
       child: Text(
         letter,
-        style: AppText.base(
+        style: UserText.base(
           size: 48,
           weight: FontWeight.w800,
-          color: AppColors.primary,
+          color: UserColors.primary,
         ),
       ),
     );
   }
 }
-

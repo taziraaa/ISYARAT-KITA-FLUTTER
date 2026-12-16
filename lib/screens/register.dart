@@ -2,7 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../widgets.dart';
+import '../user_ui/user_motion.dart';
+import '../user_ui/user_theme.dart';
+import '../user_ui/user_widgets.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -101,66 +103,107 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Column(
-            children: [
-              const BackHeader('Daftar Akun'),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      AppField(
-                        label: 'Nama',
-                        hint: 'Masukkan nama',
-                        controller: _name,
-                      ),
-                      const SizedBox(height: 22),
-                      AppField(
-                        label: 'Alamat email',
-                        hint: 'Masukkan alamat email',
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                      ),
-                      const SizedBox(height: 22),
-                      AppField(
-                        label: 'Kata sandi',
-                        hint: 'Minimal 6 karakter, huruf dan angka',
-                        controller: _password,
-                        obscure: _obscure,
-                        suffix: IconButton(
-                          tooltip: _obscure
-                              ? 'Tampilkan kata sandi'
-                              : 'Sembunyikan kata sandi',
-                          onPressed: () =>
-                              setState(() => _obscure = !_obscure),
-                          icon: Icon(
-                            _obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
+  Widget build(BuildContext context) => UserScaffold(
+        body: Column(
+          children: [
+            const UserBackHeader('Daftar Akun'),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        UserReveal(
+                          index: 0,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Buat akun baru', style: UserText.display()),
+                              const SizedBox(height: 10),
+                              Text(
+                                'Daftar gratis untuk menyimpan progres belajar BISINDO-mu.',
+                                style: UserText.body(size: 14),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 22),
-                      AppField(
-                        label: 'Konfirmasi kata sandi',
-                        hint: 'Ketik ulang kata sandi',
-                        controller: _confirm,
-                        obscure: _obscure,
-                      ),
-                      const SizedBox(height: 28),
-                      PrimaryButton(
-                        _loading ? 'Sedang mendaftar...' : 'Daftar',
-                        onTap: _loading ? null : _submit,
-                      ),
-                    ],
+                        const SizedBox(height: 28),
+                        UserReveal(
+                          index: 1,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              UserField(
+                                label: 'Nama',
+                                hint: 'Masukkan nama',
+                                controller: _name,
+                                prefixIcon: Icons.person_outline_rounded,
+                                textInputAction: TextInputAction.next,
+                              ),
+                              const SizedBox(height: 20),
+                              UserField(
+                                label: 'Alamat email',
+                                hint: 'Masukkan alamat email',
+                                controller: _email,
+                                prefixIcon: Icons.mail_outline_rounded,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                              ),
+                              const SizedBox(height: 20),
+                              UserField(
+                                label: 'Kata sandi',
+                                hint: 'Minimal 6 karakter, huruf dan angka',
+                                controller: _password,
+                                obscure: _obscure,
+                                prefixIcon: Icons.lock_outline_rounded,
+                                textInputAction: TextInputAction.next,
+                                suffix: IconButton(
+                                  tooltip: _obscure
+                                      ? 'Tampilkan kata sandi'
+                                      : 'Sembunyikan kata sandi',
+                                  onPressed: () =>
+                                      setState(() => _obscure = !_obscure),
+                                  icon: Icon(
+                                    _obscure
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    color: UserColors.body,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              UserField(
+                                label: 'Konfirmasi kata sandi',
+                                hint: 'Ketik ulang kata sandi',
+                                controller: _confirm,
+                                obscure: _obscure,
+                                prefixIcon: Icons.lock_outline_rounded,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _submit(),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        UserReveal(
+                          index: 2,
+                          child: UserPrimaryButton(
+                            _loading ? 'Sedang mendaftar...' : 'Daftar',
+                            loading: _loading,
+                            onTap: _loading ? null : _submit,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
 }

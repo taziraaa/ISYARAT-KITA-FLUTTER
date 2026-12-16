@@ -2,8 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
-import '../widgets.dart';
+import '../user_ui/user_theme.dart';
+import '../user_ui/user_widgets.dart';
 
 class FirebaseProgressCard extends StatefulWidget {
   const FirebaseProgressCard({super.key});
@@ -29,20 +29,25 @@ class _FirebaseProgressCardState extends State<FirebaseProgressCard> {
     final user = _user;
 
     if (user == null) {
-      return const Text('Silakan login terlebih dahulu.');
+      return Text(
+        'Silakan login terlebih dahulu.',
+        style: UserText.body(size: 14),
+      );
     }
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: _modulStream,
       builder: (context, modulSnapshot) {
         if (modulSnapshot.hasError) {
-          return const Text('Gagal membaca daftar modul.');
+          return const UserNotice(
+            icon: Icons.cloud_off_rounded,
+            text: 'Gagal membaca daftar modul.',
+            error: true,
+          );
         }
 
         if (!modulSnapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const UserLoading(height: 140);
         }
 
         final daftarModul = modulSnapshot.data!.docs;
@@ -54,15 +59,15 @@ class _FirebaseProgressCardState extends State<FirebaseProgressCard> {
           stream: _progressStream,
           builder: (context, progressSnapshot) {
             if (progressSnapshot.hasError) {
-              return const Text(
-                'Gagal membaca progres belajar.',
+              return const UserNotice(
+                icon: Icons.cloud_off_rounded,
+                text: 'Gagal membaca progres belajar.',
+                error: true,
               );
             }
 
             if (!progressSnapshot.hasData) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
+              return const UserLoading(height: 140);
             }
 
             final daftarProgress = progressSnapshot.data!.docs
@@ -99,61 +104,80 @@ class _FirebaseProgressCardState extends State<FirebaseProgressCard> {
                   (daftarProgress.first.data()['lastScore'] as num).toInt();
             }
 
-            return OutlinedCard(
-              radius: 16,
-              padding: const EdgeInsets.all(18),
+            return UserCard(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
-                        child: Text(
-                          'Progres Belajar',
-                          style: AppText.section(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'PROGRES BELAJAR',
+                              style: UserText.eyebrow(),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '$dikerjakan dari $totalModul modul',
+                              style: UserText.heading(),
+                            ),
+                          ],
                         ),
                       ),
                       Text(
                         '$persen%',
-                        style: AppText.base(
-                          size: 22,
-                          weight: FontWeight.w700,
-                          color: AppColors.primary,
+                        style: UserText.base(
+                          size: 34,
+                          weight: FontWeight.w800,
+                          color: UserColors.primary,
+                          height: 1,
+                          letterSpacing: -0.5,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  ProgressBar(
+                  const SizedBox(height: 16),
+                  UserProgressBar(
                     totalModul == 0 ? 0 : dikerjakan / totalModul,
+                    height: 10,
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    '$dikerjakan dari $totalModul modul '
-                    'sudah dikerjakan kuisnya.',
-                    style: AppText.bodyText(
-                      size: 14,
-                    ),
+                    'Progres dihitung berdasarkan kuis yang sudah dikerjakan.',
+                    style: UserText.caption(),
                   ),
                   if (nilaiTerakhir != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      'Nilai kuis terakhir: '
-                      '$nilaiTerakhir/100',
-                      style: AppText.base(
-                        size: 14,
-                        weight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
+                    const SizedBox(height: 14),
+                    const Divider(),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        const UserIconBox(
+                          icon: Icons.emoji_events_outlined,
+                          size: 36,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Nilai kuis terakhir',
+                            style: UserText.body(size: 14),
+                          ),
+                        ),
+                        Text(
+                          '$nilaiTerakhir/100',
+                          style: UserText.base(
+                            size: 16,
+                            weight: FontWeight.w800,
+                            color: UserColors.primary,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  Text(
-                    'Progres dihitung berdasarkan '
-                    'kuis yang sudah dikerjakan.',
-                    style: AppText.caption(),
-                  ),
                 ],
               ),
             );

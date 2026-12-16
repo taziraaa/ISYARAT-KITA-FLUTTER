@@ -153,15 +153,66 @@ const _seedContent = <int, _SeedModule>{
         'Belajar secara bertahap: amati contoh, perhatikan konteks, tirukan hanya setelah mendapat contoh yang benar, lalu minta umpan balik. Variasi isyarat dapat ditemukan di wilayah atau komunitas yang berbeda. Hormati variasi tersebut dan gunakan sumber belajar yang jelas.',
         'assets/modules/modul_01_abjad.png',
       ),
-      _SeedMaterial('Latihan ejaan nama', 'Tuliskan nama pendek, lalu pelajari setiap huruf melalui kamus visual. Berlatih perlahan dan beri jeda antarhuruf. Minta pasangan latihan mengulang nama yang diterima.', 'assets/modules/modul_01_abjad.png'),
+      _SeedMaterial(
+          'Latihan ejaan nama',
+          'Tuliskan nama pendek, lalu pelajari setiap huruf melalui kamus visual. Berlatih perlahan dan beri jeda antarhuruf. Minta pasangan latihan mengulang nama yang diterima.',
+          'assets/modules/modul_01_abjad.png'),
     ],
     [
-      _SeedQuestion('Apa kepanjangan BISINDO?', ['Bahasa Isyarat Indonesia', 'Bahasa Indonesia Isyarat', 'Bina Isyarat Indonesia', 'Bahasa Isyarat Internasional'], 0),
-      _SeedQuestion('Bahasa isyarat menyampaikan makna melalui ...', ['Tangan saja', 'Tangan, ekspresi wajah, tubuh, dan ruang', 'Tulisan saja', 'Suara dan nada saja'], 1),
-      _SeedQuestion('Ejaan jari paling berguna untuk ...', ['Menggantikan semua percakapan', 'Menyampaikan nama atau istilah tertentu', 'Menentukan nilai kuis', 'Mengukur kecepatan bicara'], 1),
-      _SeedQuestion('Apa yang sebaiknya dilakukan saat mempelajari bentuk isyarat baru?', ['Menebak dari bentuk huruf', 'Mengikuti sumber visual yang tervalidasi', 'Membuat bentuk sendiri lalu menganggapnya benar', 'Mengabaikan konteks'], 1),
-      _SeedQuestion('Mengapa variasi daerah perlu dihormati?', ['Karena semua daerah harus sama', 'Karena bahasa isyarat dapat memiliki variasi komunitas', 'Karena isyarat tidak memiliki aturan', 'Karena setiap orang harus membuat isyarat sendiri'], 1),
-      _SeedQuestion('Apa yang membantu memastikan ejaan nama diterima dengan benar?', ['Meminta pasangan mengulang nama', 'Mempercepat semua gerakan', 'Menghilangkan huruf terakhir', 'Mengabaikan respons'], 0),
+      _SeedQuestion(
+          'Apa kepanjangan BISINDO?',
+          [
+            'Bahasa Isyarat Indonesia',
+            'Bahasa Indonesia Isyarat',
+            'Bina Isyarat Indonesia',
+            'Bahasa Isyarat Internasional'
+          ],
+          0),
+      _SeedQuestion(
+          'Bahasa isyarat menyampaikan makna melalui ...',
+          [
+            'Tangan saja',
+            'Tangan, ekspresi wajah, tubuh, dan ruang',
+            'Tulisan saja',
+            'Suara dan nada saja'
+          ],
+          1),
+      _SeedQuestion(
+          'Ejaan jari paling berguna untuk ...',
+          [
+            'Menggantikan semua percakapan',
+            'Menyampaikan nama atau istilah tertentu',
+            'Menentukan nilai kuis',
+            'Mengukur kecepatan bicara'
+          ],
+          1),
+      _SeedQuestion(
+          'Apa yang sebaiknya dilakukan saat mempelajari bentuk isyarat baru?',
+          [
+            'Menebak dari bentuk huruf',
+            'Mengikuti sumber visual yang tervalidasi',
+            'Membuat bentuk sendiri lalu menganggapnya benar',
+            'Mengabaikan konteks'
+          ],
+          1),
+      _SeedQuestion(
+          'Mengapa variasi daerah perlu dihormati?',
+          [
+            'Karena semua daerah harus sama',
+            'Karena bahasa isyarat dapat memiliki variasi komunitas',
+            'Karena isyarat tidak memiliki aturan',
+            'Karena setiap orang harus membuat isyarat sendiri'
+          ],
+          1),
+      _SeedQuestion(
+          'Apa yang membantu memastikan ejaan nama diterima dengan benar?',
+          [
+            'Meminta pasangan mengulang nama',
+            'Mempercepat semua gerakan',
+            'Menghilangkan huruf terakhir',
+            'Mengabaikan respons'
+          ],
+          0),
     ],
   ),
   2: _SeedModule(
@@ -182,15 +233,66 @@ const _seedContent = <int, _SeedModule>{
         'Ungkapan dan bentuk bahasa isyarat dapat berbeda menurut daerah maupun komunitas. Gunakan kamus atau video yang mencantumkan sumber, dan tanyakan kepada pengguna BISINDO ketika kamu ragu. Tujuan belajar adalah membangun komunikasi yang saling menghormati.',
         'assets/modules/modul_02_sapaan.png',
       ),
-      _SeedMaterial('Latihan sapaan', 'Berlatih berpasangan: satu orang membuka percakapan, orang lain membalas. Tukar peran setelah selesai agar keduanya berlatih memulai dan merespons.', 'assets/modules/modul_02_sapaan.png'),
+      _SeedMaterial(
+          'Latihan sapaan',
+          'Berlatih berpasangan: satu orang membuka percakapan, orang lain membalas. Tukar peran setelah selesai agar keduanya berlatih memulai dan merespons.',
+          'assets/modules/modul_02_sapaan.png'),
     ],
     [
-      _SeedQuestion('Hal utama yang perlu diperhatikan saat memilih sapaan adalah ...', ['Konteks dan lawan bicara', 'Warna pakaian', 'Merek telepon', 'Panjang kalimat'], 0),
-      _SeedQuestion('Sebelum memulai percakapan dengan pengguna bahasa isyarat, sebaiknya ...', ['Langsung berbicara sambil membelakangi', 'Pastikan perhatian dan pandangan lawan bicara', 'Menarik tangannya', 'Berteriak dari jauh'], 1),
-      _SeedQuestion('Jika menemukan variasi isyarat yang berbeda, tindakan tepat adalah ...', ['Menyatakan salah tanpa bertanya', 'Menghormati variasi dan memeriksa sumber', 'Menghapus semua variasi', 'Mengarang bentuk baru'], 1),
-      _SeedQuestion('Mengapa kosakata perlu dipelajari bersama konteks?', ['Agar hanya hafal ejaan', 'Agar memahami kapan ungkapan digunakan', 'Agar tidak perlu berlatih', 'Agar semua kata memiliki satu arti'], 1),
-      _SeedQuestion('Cara meminta perhatian yang baik adalah ...', ['Menyentuh sembarang orang dengan paksa', 'Melakukan cara yang sopan dan sesuai situasi', 'Mematikan lampu ruangan', 'Berbicara sambil pergi'], 1),
-      _SeedQuestion('Mengapa peran ditukar saat latihan sapaan?', ['Agar kedua peserta berlatih memulai dan merespons', 'Agar hanya satu peserta belajar', 'Agar tidak perlu membalas', 'Agar latihan tanpa lawan bicara'], 0),
+      _SeedQuestion(
+          'Hal utama yang perlu diperhatikan saat memilih sapaan adalah ...',
+          [
+            'Konteks dan lawan bicara',
+            'Warna pakaian',
+            'Merek telepon',
+            'Panjang kalimat'
+          ],
+          0),
+      _SeedQuestion(
+          'Sebelum memulai percakapan dengan pengguna bahasa isyarat, sebaiknya ...',
+          [
+            'Langsung berbicara sambil membelakangi',
+            'Pastikan perhatian dan pandangan lawan bicara',
+            'Menarik tangannya',
+            'Berteriak dari jauh'
+          ],
+          1),
+      _SeedQuestion(
+          'Jika menemukan variasi isyarat yang berbeda, tindakan tepat adalah ...',
+          [
+            'Menyatakan salah tanpa bertanya',
+            'Menghormati variasi dan memeriksa sumber',
+            'Menghapus semua variasi',
+            'Mengarang bentuk baru'
+          ],
+          1),
+      _SeedQuestion(
+          'Mengapa kosakata perlu dipelajari bersama konteks?',
+          [
+            'Agar hanya hafal ejaan',
+            'Agar memahami kapan ungkapan digunakan',
+            'Agar tidak perlu berlatih',
+            'Agar semua kata memiliki satu arti'
+          ],
+          1),
+      _SeedQuestion(
+          'Cara meminta perhatian yang baik adalah ...',
+          [
+            'Menyentuh sembarang orang dengan paksa',
+            'Melakukan cara yang sopan dan sesuai situasi',
+            'Mematikan lampu ruangan',
+            'Berbicara sambil pergi'
+          ],
+          1),
+      _SeedQuestion(
+          'Mengapa peran ditukar saat latihan sapaan?',
+          [
+            'Agar kedua peserta berlatih memulai dan merespons',
+            'Agar hanya satu peserta belajar',
+            'Agar tidak perlu membalas',
+            'Agar latihan tanpa lawan bicara'
+          ],
+          0),
     ],
   ),
   3: _SeedModule(
@@ -211,15 +313,61 @@ const _seedContent = <int, _SeedModule>{
         'Mulailah dari contoh sederhana, seperti jumlah benda atau jadwal kegiatan. Catat informasi yang diterima, lalu ulangi inti pesan untuk memastikan kesamaan pemahaman. Bentuk isyarat angka harus dipelajari dari contoh yang tervalidasi, bukan ditebak.',
         'assets/modules/modul_03_angka_waktu.png',
       ),
-      _SeedMaterial('Latihan jadwal', 'Buat jadwal sederhana berisi hari, jam dan kegiatan. Sampaikan jadwal kepada pasangan, kemudian cocokkan ketiga informasi dengan catatan.', 'assets/modules/modul_03_angka_waktu.png'),
+      _SeedMaterial(
+          'Latihan jadwal',
+          'Buat jadwal sederhana berisi hari, jam dan kegiatan. Sampaikan jadwal kepada pasangan, kemudian cocokkan ketiga informasi dengan catatan.',
+          'assets/modules/modul_03_angka_waktu.png'),
     ],
     [
-      _SeedQuestion('Angka dapat digunakan untuk menyampaikan ...', ['Jumlah dan waktu', 'Warna suara', 'Aroma benda', 'Nada musik saja'], 0),
-      _SeedQuestion('Informasi waktu dapat mencakup ...', ['Jam, hari, dan tanggal', 'Nama warna', 'Ukuran layar', 'Jenis huruf'], 0),
-      _SeedQuestion('Jika jadwal yang diterima kurang jelas, sebaiknya ...', ['Menebak sendiri', 'Mengonfirmasi kembali jadwal', 'Mengabaikannya', 'Mengubah jadwal tanpa memberi tahu'], 1),
-      _SeedQuestion('Apa alat bantu yang dapat membantu mengingat jadwal?', ['Kalender atau catatan', 'Penggaris', 'Kamera tanpa catatan', 'Speaker'], 0),
-      _SeedQuestion('Bagaimana mempelajari bentuk isyarat angka?', ['Menebak bentuknya', 'Mengikuti contoh visual yang tervalidasi', 'Membuat aturan sendiri', 'Menghafal angka tanpa konteks'], 1),
-      _SeedQuestion('Informasi apa yang dicocokkan dalam latihan jadwal?', ['Hari, jam dan kegiatan', 'Warna, ukuran dan harga', 'Nama, alamat dan usia', 'Huruf, bentuk dan warna'], 0),
+      _SeedQuestion(
+          'Angka dapat digunakan untuk menyampaikan ...',
+          ['Jumlah dan waktu', 'Warna suara', 'Aroma benda', 'Nada musik saja'],
+          0),
+      _SeedQuestion(
+          'Informasi waktu dapat mencakup ...',
+          [
+            'Jam, hari, dan tanggal',
+            'Nama warna',
+            'Ukuran layar',
+            'Jenis huruf'
+          ],
+          0),
+      _SeedQuestion(
+          'Jika jadwal yang diterima kurang jelas, sebaiknya ...',
+          [
+            'Menebak sendiri',
+            'Mengonfirmasi kembali jadwal',
+            'Mengabaikannya',
+            'Mengubah jadwal tanpa memberi tahu'
+          ],
+          1),
+      _SeedQuestion(
+          'Apa alat bantu yang dapat membantu mengingat jadwal?',
+          [
+            'Kalender atau catatan',
+            'Penggaris',
+            'Kamera tanpa catatan',
+            'Speaker'
+          ],
+          0),
+      _SeedQuestion(
+          'Bagaimana mempelajari bentuk isyarat angka?',
+          [
+            'Menebak bentuknya',
+            'Mengikuti contoh visual yang tervalidasi',
+            'Membuat aturan sendiri',
+            'Menghafal angka tanpa konteks'
+          ],
+          1),
+      _SeedQuestion(
+          'Informasi apa yang dicocokkan dalam latihan jadwal?',
+          [
+            'Hari, jam dan kegiatan',
+            'Warna, ukuran dan harga',
+            'Nama, alamat dan usia',
+            'Huruf, bentuk dan warna'
+          ],
+          0),
     ],
   ),
   4: _SeedModule(
@@ -240,15 +388,61 @@ const _seedContent = <int, _SeedModule>{
         'Cerita sederhana dapat disusun dengan memperkenalkan orang, menjelaskan hubungan, lalu menyampaikan kegiatan atau informasi yang relevan. Gunakan urutan cerita yang jelas dan periksa apakah lawan bicara memahami maksudmu.',
         'assets/modules/modul_04_keluarga.png',
       ),
-      _SeedMaterial('Latihan hubungan', 'Buat contoh keluarga fiktif. Perkenalkan dua orang dan jelaskan hubungan mereka tanpa memakai informasi pribadi orang nyata.', 'assets/modules/modul_04_keluarga.png'),
+      _SeedMaterial(
+          'Latihan hubungan',
+          'Buat contoh keluarga fiktif. Perkenalkan dua orang dan jelaskan hubungan mereka tanpa memakai informasi pribadi orang nyata.',
+          'assets/modules/modul_04_keluarga.png'),
     ],
     [
-      _SeedQuestion('Topik kosakata pada modul ini adalah ...', ['Hubungan keluarga dan teman', 'Peralatan laboratorium', 'Olahraga air', 'Transportasi udara'], 0),
-      _SeedQuestion('Saat memperkenalkan anggota keluarga, kita sebaiknya ...', ['Menyampaikan informasi seperlunya dan menjaga privasi', 'Menceritakan semua data pribadi', 'Mengabaikan hubungan keluarga', 'Menggunakan nama orang tanpa konteks'], 0),
-      _SeedQuestion('Nama seseorang yang belum diketahui nama isyaratnya dapat dibantu dengan ...', ['Ejaan jari', 'Tebakan', 'Gerakan acak', 'Menghindari percakapan'], 0),
-      _SeedQuestion('Cerita sederhana lebih mudah dipahami jika ...', ['Urutannya jelas', 'Semua informasi diacak', 'Tidak ada konteks', 'Disampaikan tanpa memperhatikan lawan bicara'], 0),
-      _SeedQuestion('Mengapa privasi orang lain perlu dijaga?', ['Agar komunikasi tetap menghormati orang tersebut', 'Agar cerita menjadi lebih panjang', 'Agar semua data dibagikan', 'Agar tidak perlu berkomunikasi'], 0),
-      _SeedQuestion('Mengapa latihan menggunakan keluarga fiktif?', ['Untuk berlatih tanpa membagikan informasi pribadi orang nyata', 'Untuk menghindari penjelasan hubungan', 'Untuk menghapus semua nama', 'Untuk mengganti semua isyarat'], 0),
+      _SeedQuestion(
+          'Topik kosakata pada modul ini adalah ...',
+          [
+            'Hubungan keluarga dan teman',
+            'Peralatan laboratorium',
+            'Olahraga air',
+            'Transportasi udara'
+          ],
+          0),
+      _SeedQuestion(
+          'Saat memperkenalkan anggota keluarga, kita sebaiknya ...',
+          [
+            'Menyampaikan informasi seperlunya dan menjaga privasi',
+            'Menceritakan semua data pribadi',
+            'Mengabaikan hubungan keluarga',
+            'Menggunakan nama orang tanpa konteks'
+          ],
+          0),
+      _SeedQuestion(
+          'Nama seseorang yang belum diketahui nama isyaratnya dapat dibantu dengan ...',
+          ['Ejaan jari', 'Tebakan', 'Gerakan acak', 'Menghindari percakapan'],
+          0),
+      _SeedQuestion(
+          'Cerita sederhana lebih mudah dipahami jika ...',
+          [
+            'Urutannya jelas',
+            'Semua informasi diacak',
+            'Tidak ada konteks',
+            'Disampaikan tanpa memperhatikan lawan bicara'
+          ],
+          0),
+      _SeedQuestion(
+          'Mengapa privasi orang lain perlu dijaga?',
+          [
+            'Agar komunikasi tetap menghormati orang tersebut',
+            'Agar cerita menjadi lebih panjang',
+            'Agar semua data dibagikan',
+            'Agar tidak perlu berkomunikasi'
+          ],
+          0),
+      _SeedQuestion(
+          'Mengapa latihan menggunakan keluarga fiktif?',
+          [
+            'Untuk berlatih tanpa membagikan informasi pribadi orang nyata',
+            'Untuk menghindari penjelasan hubungan',
+            'Untuk menghapus semua nama',
+            'Untuk mengganti semua isyarat'
+          ],
+          0),
     ],
   ),
   5: _SeedModule(
@@ -269,15 +463,66 @@ const _seedContent = <int, _SeedModule>{
         'Setelah menerima informasi penting, ulangi inti pesan dengan caramu sendiri atau ajukan pertanyaan konfirmasi. Jangan berpura-pura paham. Kesediaan untuk meminta klarifikasi membantu mengurangi salah pengertian.',
         'assets/modules/modul_05_percakapan.png',
       ),
-      _SeedMaterial('Latihan klarifikasi', 'Berlatih menyampaikan pesan singkat tentang kegiatan. Pasangan mengulang inti pesan dan meminta penjelasan jika ada bagian yang belum jelas.', 'assets/modules/modul_05_percakapan.png'),
+      _SeedMaterial(
+          'Latihan klarifikasi',
+          'Berlatih menyampaikan pesan singkat tentang kegiatan. Pasangan mengulang inti pesan dan meminta penjelasan jika ada bagian yang belum jelas.',
+          'assets/modules/modul_05_percakapan.png'),
     ],
     [
-      _SeedQuestion('Bagian umum dalam percakapan sederhana adalah ...', ['Pembuka, isi, dan penutup', 'Judul, daftar isi, dan indeks', 'Awal dan akhir tanpa isi', 'Pertanyaan saja'], 0),
-      _SeedQuestion('Komunikasi dua arah berarti ...', ['Kedua pihak mendapat kesempatan menyampaikan pesan', 'Hanya satu orang yang berbicara', 'Pesan tidak perlu ditanggapi', 'Percakapan harus selalu singkat'], 0),
-      _SeedQuestion('Jika belum memahami pesan, sebaiknya ...', ['Berpura-pura paham', 'Meminta pengulangan atau klarifikasi', 'Langsung mengakhiri percakapan', 'Mengalihkan topik'], 1),
-      _SeedQuestion('Mengapa posisi wajah dan gerak tubuh perlu terlihat?', ['Mendukung komunikasi visual', 'Agar terlihat formal saja', 'Agar percakapan lebih cepat', 'Karena suara menjadi lebih keras'], 0),
-      _SeedQuestion('Cara memastikan pesan penting dipahami adalah ...', ['Mengonfirmasi kembali inti pesan', 'Mengabaikan detail', 'Menebak maksud lawan bicara', 'Mengganti topik'], 0),
-      _SeedQuestion('Apa yang dilakukan pasangan jika pesan belum jelas?', ['Meminta penjelasan', 'Menebak tanpa konfirmasi', 'Mengabaikan pesan', 'Mengubah isi pesan'], 0),
+      _SeedQuestion(
+          'Bagian umum dalam percakapan sederhana adalah ...',
+          [
+            'Pembuka, isi, dan penutup',
+            'Judul, daftar isi, dan indeks',
+            'Awal dan akhir tanpa isi',
+            'Pertanyaan saja'
+          ],
+          0),
+      _SeedQuestion(
+          'Komunikasi dua arah berarti ...',
+          [
+            'Kedua pihak mendapat kesempatan menyampaikan pesan',
+            'Hanya satu orang yang berbicara',
+            'Pesan tidak perlu ditanggapi',
+            'Percakapan harus selalu singkat'
+          ],
+          0),
+      _SeedQuestion(
+          'Jika belum memahami pesan, sebaiknya ...',
+          [
+            'Berpura-pura paham',
+            'Meminta pengulangan atau klarifikasi',
+            'Langsung mengakhiri percakapan',
+            'Mengalihkan topik'
+          ],
+          1),
+      _SeedQuestion(
+          'Mengapa posisi wajah dan gerak tubuh perlu terlihat?',
+          [
+            'Mendukung komunikasi visual',
+            'Agar terlihat formal saja',
+            'Agar percakapan lebih cepat',
+            'Karena suara menjadi lebih keras'
+          ],
+          0),
+      _SeedQuestion(
+          'Cara memastikan pesan penting dipahami adalah ...',
+          [
+            'Mengonfirmasi kembali inti pesan',
+            'Mengabaikan detail',
+            'Menebak maksud lawan bicara',
+            'Mengganti topik'
+          ],
+          0),
+      _SeedQuestion(
+          'Apa yang dilakukan pasangan jika pesan belum jelas?',
+          [
+            'Meminta penjelasan',
+            'Menebak tanpa konfirmasi',
+            'Mengabaikan pesan',
+            'Mengubah isi pesan'
+          ],
+          0),
     ],
   ),
 };

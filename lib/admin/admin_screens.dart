@@ -513,7 +513,7 @@ class _AssetTab extends StatefulWidget {
 class _AssetTabState extends State<_AssetTab> {
   String _q = '';
 
-    @override
+  @override
   void initState() {
     super.initState();
     adminStore.addListener(_refresh);
@@ -727,8 +727,7 @@ class _AssetTabState extends State<_AssetTab> {
                   ),
                   _iconBtn(Icons.edit_outlined, () => _form(edit: a)),
                   if (!a.isLetter || a.bytes != null)
-                    _iconBtn(
-                        a.isLetter ? Icons.restore : Icons.delete_outline,
+                    _iconBtn(a.isLetter ? Icons.restore : Icons.delete_outline,
                         () async {
                       if (await _confirm(
                         context,
@@ -891,12 +890,14 @@ class _ModulEditorState extends State<ModulEditor> {
 
   Future<Uint8List?> _pickModuleImage(
     BuildContext ctx, {
-      ValueChanged<String>? onError,
-    }
-  ) async {
+    ValueChanged<String>? onError,
+  }) async {
     try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery,
-          maxWidth: 1000, maxHeight: 1000, imageQuality: 75);
+      final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1000,
+          maxHeight: 1000,
+          imageQuality: 75);
       if (file == null) return null;
       final bytes = await file.readAsBytes();
       encodeModuleImage(bytes);
@@ -949,8 +950,10 @@ class _ModulEditorState extends State<ModulEditor> {
               ),
               const SizedBox(height: 12),
               _fld(
-                'Link YouTube (opsional)', m.youtubeUrl ?? '',
-                (v) => m.youtubeUrl = v, hint: 'https://youtu.be/...',
+                'Link YouTube (opsional)',
+                m.youtubeUrl ?? '',
+                (v) => m.youtubeUrl = v,
+                hint: 'https://youtu.be/...',
                 validator: (v) {
                   final url = (v ?? '').trim();
                   if (url.isEmpty) return null;
@@ -960,13 +963,27 @@ class _ModulEditorState extends State<ModulEditor> {
                 },
               ),
               for (final bytes in m.images)
-                Row(children: [Expanded(child: Image.memory(bytes, height: 120, fit: BoxFit.contain)),
-                  IconButton(tooltip: 'Hapus gambar', icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => m.images.remove(bytes)))]),
+                Row(children: [
+                  Expanded(
+                      child: Image.memory(bytes,
+                          height: 120, fit: BoxFit.contain)),
+                  IconButton(
+                      tooltip: 'Hapus gambar',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => setState(() => m.images.remove(bytes)))
+                ]),
               if (m.images.length < 2)
-                TextButton.icon(icon: const Icon(Icons.add_photo_alternate), label: const Text('Tambah gambar materi'), onPressed: () async {
-                  final bytes = await _pickModuleImage(context);
-                  if (mounted && bytes != null && d.materi.contains(m) && m.images.length < 2) setState(() => m.images.add(bytes));
-                }),
+                TextButton.icon(
+                    icon: const Icon(Icons.add_photo_alternate),
+                    label: const Text('Tambah gambar materi'),
+                    onPressed: () async {
+                      final bytes = await _pickModuleImage(context);
+                      if (mounted &&
+                          bytes != null &&
+                          d.materi.contains(m) &&
+                          m.images.length < 2)
+                        setState(() => m.images.add(bytes));
+                    }),
               if (m.assetPath != null && m.assetPath!.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 ClipRRect(
@@ -1007,17 +1024,22 @@ class _ModulEditorState extends State<ModulEditor> {
             const SizedBox(height: 12),
             if (q.image != null) ...[
               Image.memory(q.image!, height: 140, fit: BoxFit.contain),
-              TextButton(onPressed: () => set(() => q.image = null), child: const Text('Hapus gambar soal')),
+              TextButton(
+                  onPressed: () => set(() => q.image = null),
+                  child: const Text('Hapus gambar soal')),
             ],
-            TextButton.icon(icon: const Icon(Icons.add_photo_alternate), label: const Text('Pilih gambar soal'), onPressed: () async {
-              final bytes = await _pickModuleImage(
-                ctx,
-                onError: (m) {
-                  if (ctx.mounted) set(() => error = m);
-                },
-              );
-              if (ctx.mounted && bytes != null) set(() => q.image = bytes);
-            }),
+            TextButton.icon(
+                icon: const Icon(Icons.add_photo_alternate),
+                label: const Text('Pilih gambar soal'),
+                onPressed: () async {
+                  final bytes = await _pickModuleImage(
+                    ctx,
+                    onError: (m) {
+                      if (ctx.mounted) set(() => error = m);
+                    },
+                  );
+                  if (ctx.mounted && bytes != null) set(() => q.image = bytes);
+                }),
             Text(
               'Gunakan pertanyaan dan empat pilihan jawaban berbentuk teks.',
               style: AppText.caption(),
@@ -1102,8 +1124,7 @@ class _ModulEditorState extends State<ModulEditor> {
         canPop: false,
         onPopInvokedWithResult: (didPop, _) async {
           if (didPop || _saving) return;
-          final aman =
-              _loading || _loadError != null || !_hasUnsavedChanges;
+          final aman = _loading || _loadError != null || !_hasUnsavedChanges;
           if (aman ||
               await _confirm(
                 context,

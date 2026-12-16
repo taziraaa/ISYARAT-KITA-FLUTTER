@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -66,7 +65,6 @@ class _AssetVideoPlayerState extends State<AssetVideoPlayer> {
         await _controller.play();
       }
     } catch (_) {
-
       if (mounted) {
         setState(() {
           _error = 'Video tidak dapat diputar.';

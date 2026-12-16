@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../services/progress_service.dart';
 import '../services/quiz_service.dart';
-import '../theme.dart';
-import '../widgets.dart';
+import '../user_ui/user_motion.dart';
+import '../user_ui/user_theme.dart';
+import '../user_ui/user_widgets.dart';
 
 export '../services/quiz_service.dart' show OnlineQuestion;
 
@@ -40,7 +41,8 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
   @override
   void initState() {
     super.initState();
-    _futureSoal = (widget.quizService ?? QuizService()).ambilSoal(widget.modulId);
+    _futureSoal =
+        (widget.quizService ?? QuizService()).ambilSoal(widget.modulId);
   }
 
   // BERPINDAH SOAL DAN MENYIMPAN HASIL
@@ -67,11 +69,33 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
     setState(() => _menyimpan = true);
 
     try {
-      await (widget.progressService ?? ProgressService()).simpanNilai(
+      var tertunda = false;
+
+      await (widget.progressService ?? ProgressService())
+          .simpanNilai(
         modulId: widget.modulId,
         nilai: nilai,
         jumlahSoal: soal.length,
+      )
+          .timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {
+          tertunda = true;
+        },
       );
+
+      if (!mounted) return;
+
+      if (tertunda) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Koneksi internet bermasalah. Sambungkan ke internet '
+              'agar progres tercatat.',
+            ),
+          ),
+        );
+      }
 
       if (!mounted) return;
 
@@ -85,8 +109,8 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-              'Gagal menyimpan nilai. Periksa koneksi dan coba lagi.'),
+          content:
+              Text('Gagal menyimpan nilai. Periksa koneksi dan coba lagi.'),
         ),
       );
     } finally {
@@ -112,63 +136,54 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const BackHeader('Kuis Pembelajaran'),
-            Expanded(
-              child: FutureBuilder<List<OnlineQuestion>>(
-                future: _futureSoal,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'Gagal memuat soal. Periksa koneksi dan coba lagi.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+    return UserScaffold(
+      body: Column(
+        children: [
+          const UserBackHeader('Kuis Pembelajaran'),
+          Expanded(
+            child: FutureBuilder<List<OnlineQuestion>>(
+              future: _futureSoal,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const UserStateMessage(
+                    icon: Icons.cloud_off_rounded,
+                    text: 'Gagal memuat soal. Periksa koneksi dan coba lagi.',
+                  );
+                }
+
+                if (!snapshot.hasData) {
+                  return const UserLoading();
+                }
+
+                final soal = snapshot.data!;
+
+                if (soal.isEmpty) {
+                  return const UserStateMessage(
+                    icon: Icons.quiz_outlined,
+                    text:
+                        'Soal belum tersedia. Jika sedang offline, sambungkan '
+                        'ke internet lalu buka kuis ini lagi.',
+                  );
+                }
+
+                // INISIALISASI JAWABAN
+                if (_jawaban.length != soal.length) {
+                  _jawaban
+                    ..clear()
+                    ..addAll(
+                      List.filled(soal.length, -1),
                     );
-                  }
+                }
 
-                  if (!snapshot.hasData) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  }
+                if (_selesai) {
+                  return _hasilKuis(soal);
+                }
 
-                  final soal = snapshot.data!;
-
-                  if (soal.isEmpty) {
-                    return const Center(
-                      child: Text(
-                        'Belum ada soal untuk modul ini.',
-                      ),
-                    );
-                  }
-
-                  // INISIALISASI JAWABAN
-                  if (_jawaban.length != soal.length) {
-                    _jawaban
-                      ..clear()
-                      ..addAll(
-                        List.filled(soal.length, -1),
-                      );
-                  }
-
-                  if (_selesai) {
-                    return _hasilKuis(soal);
-                  }
-
-                  return _tampilanSoal(soal);
-                },
-              ),
+                return _tampilanSoal(soal);
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -181,97 +196,133 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
 
     final terakhir = _nomor == soal.length - 1;
 
-    return PageBody(
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        10,
-        20,
-        24,
-      ),
+    return UserPageBody(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
-        Text(
-          widget.modulTitle,
-          style: AppText.appBar(),
-        ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Pertanyaan ${_nomor + 1} dari ${soal.length}',
-              style: AppText.base(
-                size: 14,
-                weight: FontWeight.w700,
-                color: AppColors.primary,
+        UserReveal(
+          index: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.modulTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: UserText.caption(),
               ),
-            ),
-            Text(
-              terakhir ? 'Soal terakhir' : 'Kuis BISINDO',
-              style: AppText.caption(),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        ProgressBar(
-          (_nomor + 1) / soal.length,
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Pertanyaan ${_nomor + 1} dari ${soal.length}',
+                    style: UserText.base(
+                      size: 14,
+                      weight: FontWeight.w700,
+                      color: UserColors.primary,
+                    ),
+                  ),
+                  Text(
+                    terakhir ? 'Soal terakhir' : 'Kuis BISINDO',
+                    style: UserText.caption(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              UserProgressBar(
+                (_nomor + 1) / soal.length,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
-        Text(
-          pertanyaan.text,
-          style: AppText.base(
-            size: 24,
-            weight: FontWeight.w700,
-            height: 1.3,
+        AnimatedSwitcher(
+          duration: userDuration(context, kUserBase),
+          switchInCurve: Curves.easeOutCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.04, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
           ),
-        ),
-        if (pertanyaan.image != null)
-          Image.memory(pertanyaan.image!, height: 220, fit: BoxFit.contain,
-            semanticLabel: 'Gambar pertanyaan',
-            errorBuilder: (_, __, ___) => const Text('Gambar tidak dapat dimuat')),
-        const SizedBox(height: 20),
-        Text(
-          'Pilih satu jawaban yang paling sesuai.',
-          style: AppText.caption(),
-        ),
-        const SizedBox(height: 14),
-        for (var i = 0; i < pertanyaan.options.length; i++) ...[
-          _PilihanJawaban(
-            label: pertanyaan.options[i],
-            selected: _jawaban[_nomor] == i,
-            onTap: () {
-              if (_menyimpan) return;
+          child: KeyedSubtree(
+            key: ValueKey(_nomor),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(pertanyaan.text, style: UserText.title()),
+                if (pertanyaan.image != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(UserRadius.card),
+                      border: Border.all(color: UserColors.border),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.memory(
+                        pertanyaan.image!,
+                        height: 220,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Gambar pertanyaan',
+                        errorBuilder: (_, __, ___) => Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            'Gambar tidak dapat dimuat',
+                            textAlign: TextAlign.center,
+                            style: UserText.caption(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Text(
+                  'Pilih satu jawaban yang paling sesuai.',
+                  style: UserText.caption(),
+                ),
+                const SizedBox(height: 12),
+                for (var i = 0; i < pertanyaan.options.length; i++) ...[
+                  _PilihanJawaban(
+                    huruf: String.fromCharCode(65 + i),
+                    label: pertanyaan.options[i],
+                    selected: _jawaban[_nomor] == i,
+                    onTap: () {
+                      if (_menyimpan) return;
 
-              setState(() {
-                _jawaban[_nomor] = i;
-              });
-            },
+                      setState(() {
+                        _jawaban[_nomor] = i;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-        ],
+        ),
         const SizedBox(height: 14),
-        if (_menyimpan)
-          const Center(
-            child: CircularProgressIndicator(),
-          ),
-        Opacity(
-          opacity: _jawaban[_nomor] < 0 || _menyimpan ? 0.5 : 1,
-          child: PrimaryButton(
-            terakhir ? 'Selesaikan Kuis' : 'Berikutnya',
-            trailing: terakhir ? Icons.check : Icons.arrow_forward,
-            onTap: _jawaban[_nomor] < 0 || _menyimpan
-                ? null
-                : () => _berikutnya(soal),
-          ),
+        UserPrimaryButton(
+          terakhir ? 'Selesaikan Kuis' : 'Berikutnya',
+          icon: terakhir ? Icons.check_rounded : Icons.arrow_forward_rounded,
+          loading: _menyimpan,
+          onTap: _jawaban[_nomor] < 0 || _menyimpan
+              ? null
+              : () => _berikutnya(soal),
         ),
         if (_nomor > 0) ...[
           const SizedBox(height: 12),
-          OutlineButtonX(
+          UserOutlineButton(
             'Soal Sebelumnya',
-            onTap: () {
-              if (_menyimpan) return;
-
-              setState(() => _nomor--);
-            },
+            icon: Icons.arrow_back_rounded,
+            onTap: _menyimpan ? null : () => setState(() => _nomor--),
           ),
         ],
       ],
@@ -282,101 +333,127 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
   Widget _hasilKuis(
     List<OnlineQuestion> soal,
   ) {
-    return PageBody(
-      padding: const EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        24,
-      ),
+    return UserPageBody(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Center(
-          child: Container(
-            width: 72,
-            height: 72,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.tint,
+        UserReveal(
+          index: 0,
+          child: Center(
+            child: SizedBox(
+              width: 168,
+              height: 168,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 168,
+                    height: 168,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        begin: 0,
+                        end: _nilaiAkhir / 100,
+                      ),
+                      duration: userDuration(
+                        context,
+                        const Duration(milliseconds: 900),
+                      ),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) => CircularProgressIndicator(
+                        value: value,
+                        strokeWidth: 10,
+                        backgroundColor: UserColors.tint,
+                        valueColor: const AlwaysStoppedAnimation(
+                          UserColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$_nilaiAkhir',
+                        style: UserText.base(
+                          size: 48,
+                          weight: FontWeight.w800,
+                          color: UserColors.primary,
+                          height: 1,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text('dari 100', style: UserText.caption()),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            child: const Icon(
-              Icons.workspace_premium_outlined,
-              size: 36,
-              color: AppColors.primary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: Text(
-            'Kuis Selesai!',
-            style: AppText.h2(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            widget.modulTitle,
-            textAlign: TextAlign.center,
-            style: AppText.bodyText(),
           ),
         ),
         const SizedBox(height: 24),
-        TintCard(
-          radius: 18,
+        UserReveal(
+          index: 1,
           child: Column(
             children: [
+              Text('Kuis Selesai!', style: UserText.display()),
+              const SizedBox(height: 8),
               Text(
-                'SKOR KUIS KAMU',
-                style: AppText.eyebrow(
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '$_nilaiAkhir / 100',
-                style: AppText.base(
-                  size: 48,
-                  weight: FontWeight.w800,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatHasil(
-                      '$_jumlahBenar',
-                      'Benar',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _StatHasil(
-                      '${soal.length - _jumlahBenar}',
-                      'Salah',
-                    ),
-                  ),
-                ],
+                widget.modulTitle,
+                textAlign: TextAlign.center,
+                style: UserText.body(size: 14),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        const InfoBox(
-          icon: Icons.cloud_done_outlined,
-          text: 'Nilai terakhir berhasil disimpan '
-              'ke Cloud Firestore.',
+        const SizedBox(height: 24),
+        UserReveal(
+          index: 2,
+          child: Row(
+            children: [
+              Expanded(
+                child: _StatHasil(
+                  '$_jumlahBenar',
+                  'Benar',
+                  Icons.check_circle_outline_rounded,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _StatHasil(
+                  '${soal.length - _jumlahBenar}',
+                  'Salah',
+                  Icons.highlight_off_rounded,
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 20),
-        PrimaryButton(
-          'Ulangi Kuis',
-          trailing: Icons.replay,
-          onTap: () => _ulangi(soal.length),
+        const SizedBox(height: 16),
+        const UserReveal(
+          index: 3,
+          child: UserNotice(
+            icon: Icons.cloud_done_outlined,
+            text: 'Nilai terakhir berhasil disimpan '
+                'ke Cloud Firestore.',
+          ),
         ),
-        const SizedBox(height: 14),
-        OutlineButtonX(
-          'Kembali ke Materi',
-          onTap: () => Navigator.pop(context),
+        const SizedBox(height: 24),
+        UserReveal(
+          index: 4,
+          child: Column(
+            children: [
+              UserPrimaryButton(
+                'Ulangi Kuis',
+                icon: Icons.replay_rounded,
+                onTap: () => _ulangi(soal.length),
+              ),
+              const SizedBox(height: 12),
+              UserOutlineButton(
+                'Kembali ke Materi',
+                onTap: () => Navigator.pop(context),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -385,11 +462,13 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
 
 // KARTU PILIHAN JAWABAN
 class _PilihanJawaban extends StatelessWidget {
+  final String huruf;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   const _PilihanJawaban({
+    required this.huruf,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -401,58 +480,72 @@ class _PilihanJawaban extends StatelessWidget {
       selected: selected,
       button: true,
       child: AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      decoration: BoxDecoration(
-        color: selected ? AppColors.tint : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? AppColors.primary : AppColors.border,
-          width: selected ? 1.5 : 1,
+        duration: userDuration(context, kUserFast),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? UserColors.tint : Colors.white,
+          borderRadius: BorderRadius.circular(UserRadius.field),
+          border: Border.all(
+            color: selected ? UserColors.primary : UserColors.border,
+            width: selected ? 1.6 : 1,
+          ),
         ),
-        boxShadow: selected
-            ? [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : const [],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppText.base(
-                      size: 15,
-                      weight: selected ? FontWeight.w700 : FontWeight.w500,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(UserRadius.field),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 14,
+              ),
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: userDuration(context, kUserFast),
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? UserColors.primary : Colors.white,
+                      border: Border.all(
+                        color:
+                            selected ? UserColors.primary : UserColors.border,
+                      ),
+                    ),
+                    child: selected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: Colors.white,
+                          )
+                        : Text(
+                            huruf,
+                            style: UserText.base(
+                              size: 13,
+                              weight: FontWeight.w700,
+                              color: UserColors.body,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: UserText.base(
+                        size: 15,
+                        weight: selected ? FontWeight.w700 : FontWeight.w500,
+                        height: 1.4,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -462,32 +555,28 @@ class _PilihanJawaban extends StatelessWidget {
 class _StatHasil extends StatelessWidget {
   final String value;
   final String label;
+  final IconData icon;
 
-  const _StatHasil(this.value, this.label);
+  const _StatHasil(this.value, this.label, this.icon);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: 14,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
+    return UserCard(
+      radius: 18,
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      child: Row(
         children: [
-          Text(
-            value,
-            style: AppText.base(
-              size: 22,
-              weight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: AppText.caption(),
+          UserIconBox(icon: icon, size: 40),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: UserText.base(size: 22, weight: FontWeight.w800),
+              ),
+              Text(label, style: UserText.caption()),
+            ],
           ),
         ],
       ),

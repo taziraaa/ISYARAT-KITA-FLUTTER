@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isyarat_kita/widgets.dart';
+import 'package:isyarat_kita/user_ui/user_widgets.dart';
 
 void main() {
-  testWidgets('AppBottomNav memanggil onTap dengan indeks tab yang benar',
+  testWidgets('UserBottomNav memanggil onTap dengan indeks tab yang benar',
       (WidgetTester tester) async {
     int? tapped;
 
@@ -11,15 +11,15 @@ void main() {
       MaterialApp(
         home: Scaffold(
           bottomNavigationBar:
-              AppBottomNav(index: 0, onTap: (i) => tapped = i),
+              UserBottomNav(index: 0, onTap: (i) => tapped = i),
         ),
       ),
     );
 
-    await tester.tap(find.text('Kamus'));
+    await tester.tap(find.byIcon(Icons.sign_language_outlined));
     expect(tapped, 2);
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.byIcon(Icons.person_outline_rounded));
     expect(tapped, 3);
   });
 }

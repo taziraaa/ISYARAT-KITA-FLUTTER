@@ -18,7 +18,7 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
   final ModulService service = ModulService();
 
   bool sedangMigrasi = false;
-  
+
   void _info(String pesan) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -264,8 +264,8 @@ class _CloudModulesScreenState extends State<CloudModulesScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Migrasi gagal: ${pesanError(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Migrasi gagal: ${pesanError(e)}')));
     } finally {
       if (mounted) {
         setState(() {
