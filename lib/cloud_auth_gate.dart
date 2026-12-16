@@ -6,14 +6,16 @@ import 'admin/admin_screens.dart';
 import 'admin/admin_theme.dart';
 import 'screens/login.dart';
 import 'main.dart';
+import 'repositories/user_repository.dart';
 
 class CloudAuthGate extends StatelessWidget {
   const CloudAuthGate({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final users = UserRepository();
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+      stream: users.authStateChanges(),
       builder: (context, authSnapshot) {
         if (authSnapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -36,10 +38,7 @@ class CloudAuthGate extends StatelessWidget {
         }
 
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .snapshots(),
+          stream: users.watchUser(user.uid),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return const Scaffold(
@@ -78,7 +77,7 @@ class CloudAuthGate extends StatelessWidget {
                     const Text('Role akun belum terdaftar.'),
                     TextButton(
                       onPressed: () async {
-                        await FirebaseAuth.instance.signOut();
+                        await users.signOut();
                       },
                       child: const Text('Keluar'),
                     ),

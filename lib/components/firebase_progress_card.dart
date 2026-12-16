@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../repositories/user_repository.dart';
 import '../services/modul_service.dart';
 
 import '../user_ui/user_theme.dart';
@@ -14,16 +14,14 @@ class FirebaseProgressCard extends StatefulWidget {
 }
 
 class _FirebaseProgressCardState extends State<FirebaseProgressCard> {
-  final _user = FirebaseAuth.instance.currentUser;
+  final _users = UserRepository();
+  final _moduls = ModulService();
 
-  late final _modulStream =
-      FirebaseFirestore.instance.collection('moduls').snapshots();
+  late final _user = _users.currentUser;
 
-  late final _progressStream = FirebaseFirestore.instance
-      .collection('users')
-      .doc(_user!.uid)
-      .collection('progress')
-      .snapshots();
+  late final _modulStream = _moduls.getModuls();
+
+  late final _progressStream = _users.watchProgress(_user!.uid);
 
   @override
   Widget build(BuildContext context) {

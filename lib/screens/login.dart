@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../cloud_auth_gate.dart';
+import '../repositories/user_repository.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
@@ -46,10 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      await UserRepository().signIn(email: email, password: password);
 
       if (!mounted) return;
 
@@ -97,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      await UserRepository().sendPasswordReset(email);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       if (e.code == 'network-request-failed') {
