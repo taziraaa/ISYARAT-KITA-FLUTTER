@@ -49,13 +49,16 @@ class ModulService {
   Future<void> tambahModul({
     required String title,
     required String description,
+    String? coverAsset,
   }) async {
+    final cover = coverAsset?.trim() ?? '';
     await _moduls.add({
       'title': title.trim(),
       'description': description.trim(),
       'published': false,
       'order': await _nextOrder(),
       'createdAt': FieldValue.serverTimestamp(),
+      if (cover.isNotEmpty) 'coverAsset': cover,
     });
   }
 
@@ -83,10 +86,14 @@ class ModulService {
     required String id,
     required String title,
     required String description,
+    String? coverAsset, // null = tidak diubah, '' = hapus
   }) async {
     await _moduls.doc(id).update({
       'title': title.trim(),
       'description': description.trim(),
+      if (coverAsset != null)
+        'coverAsset':
+            coverAsset.trim().isEmpty ? FieldValue.delete() : coverAsset.trim(),
     });
   }
 

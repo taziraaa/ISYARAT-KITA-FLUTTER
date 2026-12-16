@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'admin/admin_screens.dart';
+import 'admin/admin_theme.dart';
 import 'screens/login.dart';
 import 'main.dart';
 
@@ -59,7 +60,10 @@ class CloudAuthGate extends StatelessWidget {
             final role = snapshot.data!.data()?['role'];
 
             if (role == 'admin') {
-              return const AdminShell();
+              return Theme(
+                data: buildAdminTheme(),
+                child: const AdminShell(),
+              );
             }
 
             if (role == 'user') {
