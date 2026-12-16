@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../admin/admin_data.dart';
 import '../asset_video_player.dart';
-import '../data.dart';
-import '../services/kamus_service.dart';
+import '../models/word.dart';
+import '../viewmodels/kamus_view_model.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
@@ -25,17 +25,13 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   @override
   void initState() {
     super.initState();
-    adminStore.addListener(_refresh);
-    KamusService.mulai();
+    context.read<KamusViewModel>().start();
   }
-
-  void _refresh() => setState(() {});
 
   String get _query => _controller.text.trim();
 
   @override
   void dispose() {
-    adminStore.removeListener(_refresh);
     _controller.dispose();
     super.dispose();
   }
@@ -43,22 +39,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   void _open(Word w) =>
       Navigator.of(context).push(userRoute(WordDetailScreen(word: w)));
 
-  /// Kata bawaan + kata dari admin, tanpa dobel.
-  List<Word> _semuaKata() {
-    final bawaan = dictionary.map((w) => w.word.toLowerCase()).toSet();
-    return [
-      ...dictionary,
-      for (final a in adminStore.assets)
-        if (!a.isLetter && !bawaan.contains(a.key.toLowerCase()))
-          Word(a.key, 'Kosakata'),
-    ]..sort((a, b) => a.word.toLowerCase().compareTo(b.word.toLowerCase()));
-  }
-
   @override
   Widget build(BuildContext context) {
     final searching = _query.isNotEmpty;
     final cari = _query.toLowerCase();
-    final results = _semuaKata().where((w) {
+    final results = context.watch<KamusViewModel>().semuaKata().where((w) {
       if (!searching) return w.letter == _letter;
       final kata = w.word.toLowerCase();
       return kata.contains(cari) && kata != cari;
@@ -86,14 +71,13 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               ),
               if (!searching) ...[
                 const SizedBox(height: 16),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(UserRadius.card),
-                  child: Image.asset(
-                    'assets/modules/kamus_abjad.png',
-                    width: double.infinity,
-                    height: 116,
-                    fit: BoxFit.cover,
-                    semanticLabel: 'Ilustrasi indeks abjad A sampai Z',
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 240),
+                    child: _LetterCard(
+                      key: ValueKey('isyarat-$_letter'),
+                      letter: _letter,
+                    ),
                   ),
                 ),
               ],
@@ -303,13 +287,6 @@ class _WordTile extends StatelessWidget {
                     word.word,
                     style: UserText.base(size: 16, weight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    word.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: UserText.caption(),
-                  ),
                 ],
               ),
             ),
@@ -399,16 +376,10 @@ class _IsiKata extends StatelessWidget {
         .take(30)
         .toList();
 
-    return AnimatedBuilder(
-      animation: adminStore,
-      builder: (context, _) {
-        Uint8List? gambar;
-        for (final a in adminStore.assets) {
-          if (!a.isLetter && a.key.toLowerCase() == teks.toLowerCase()) {
-            gambar = a.bytes;
-            break;
-          }
-        }
+    return Builder(
+      builder: (context) {
+        final Uint8List? gambar =
+            context.watch<KamusViewModel>().imageForWord(teks);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -475,21 +446,13 @@ class _IsiKata extends StatelessWidget {
 class _LetterCard extends StatelessWidget {
   final String letter;
 
-  const _LetterCard({required this.letter});
+  const _LetterCard({super.key, required this.letter});
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: adminStore,
-      builder: (context, _) {
-        SignAsset? signAsset;
-
-        for (final item in adminStore.assets) {
-          if (item.key.toUpperCase() == letter.toUpperCase()) {
-            signAsset = item;
-            break;
-          }
-        }
+    return Builder(
+      builder: (context) {
+        final signAsset = context.watch<KamusViewModel>().forLetter(letter);
 
         final path = signAsset?.path;
         final bytes = signAsset?.bytes;
@@ -547,7 +510,8 @@ class _LetterCard extends StatelessWidget {
                       color: UserColors.primary,
                     ),
                   ),
-                  Text('EJAAN', style: UserText.eyebrow(color: UserColors.body)),
+                  Text('EJAAN',
+                      style: UserText.eyebrow(color: UserColors.body)),
                 ],
               ),
               const SizedBox(height: 10),

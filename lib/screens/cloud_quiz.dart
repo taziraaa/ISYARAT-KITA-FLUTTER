@@ -1,25 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../services/progress_service.dart';
-import '../services/quiz_service.dart';
+import '../models/soal.dart';
+import '../repositories/progress_repository.dart';
+import '../repositories/quiz_repository.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
-
-export '../services/quiz_service.dart' show OnlineQuestion;
+import '../viewmodels/auth_view_model.dart';
+import '../viewmodels/load_status.dart';
+import '../viewmodels/quiz_view_model.dart';
 
 class CloudQuizScreen extends StatefulWidget {
   final String modulId;
   final String modulTitle;
-  final QuizService? quizService;
-  final ProgressService? progressService;
 
   const CloudQuizScreen({
     super.key,
     required this.modulId,
     required this.modulTitle,
-    this.quizService,
-    this.progressService,
   });
 
   @override
@@ -27,66 +26,46 @@ class CloudQuizScreen extends StatefulWidget {
 }
 
 class _CloudQuizScreenState extends State<CloudQuizScreen> {
-  late final Future<List<OnlineQuestion>> _futureSoal;
+  late final QuizViewModel _vm;
 
-  final List<int> _jawaban = [];
-
-  int _nomor = 0;
-  bool _menyimpan = false;
-  bool _selesai = false;
-
-  int _nilaiAkhir = 0;
-  int _jumlahBenar = 0;
+  int get _nomor => _vm.nomor;
+  bool get _menyimpan => _vm.menyimpan;
+  bool get _selesai => _vm.selesai;
+  int get _nilaiAkhir => _vm.nilaiAkhir;
+  int get _jumlahBenar => _vm.jumlahBenar;
 
   @override
   void initState() {
     super.initState();
-    _futureSoal =
-        (widget.quizService ?? QuizService()).ambilSoal(widget.modulId);
+    _vm = QuizViewModel(
+      modulId: widget.modulId,
+      uid: context.read<AuthViewModel>().uid ?? '',
+      quiz: context.read<QuizRepository>(),
+      progress: context.read<ProgressRepository>(),
+    )
+      ..addListener(_onChanged)
+      ..load();
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _vm
+      ..removeListener(_onChanged)
+      ..dispose();
+    super.dispose();
   }
 
   // BERPINDAH SOAL DAN MENYIMPAN HASIL
-  Future<void> _berikutnya(
-    List<OnlineQuestion> soal,
-  ) async {
-    if (_menyimpan || _jawaban[_nomor] < 0) return;
+  Future<void> _berikutnya() async {
+    final hasil = await _vm.berikutnya();
+    if (!mounted) return;
 
-    if (_nomor < soal.length - 1) {
-      setState(() => _nomor++);
-      return;
-    }
-
-    int benar = 0;
-
-    for (var i = 0; i < soal.length; i++) {
-      if (_jawaban[i] == soal[i].correct) {
-        benar++;
-      }
-    }
-
-    final nilai = (benar / soal.length * 100).round();
-
-    setState(() => _menyimpan = true);
-
-    try {
-      var tertunda = false;
-
-      await (widget.progressService ?? ProgressService())
-          .simpanNilai(
-        modulId: widget.modulId,
-        nilai: nilai,
-        jumlahSoal: soal.length,
-      )
-          .timeout(
-        const Duration(seconds: 3),
-        onTimeout: () {
-          tertunda = true;
-        },
-      );
-
-      if (!mounted) return;
-
-      if (tertunda) {
+    switch (hasil) {
+      case SaveResult.pending:
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -95,43 +74,17 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
             ),
           ),
         );
-      }
-
-      if (!mounted) return;
-
-      setState(() {
-        _jumlahBenar = benar;
-        _nilaiAkhir = nilai;
-        _selesai = true;
-      });
-    } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content:
-              Text('Gagal menyimpan nilai. Periksa koneksi dan coba lagi.'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _menyimpan = false);
-      }
+      case SaveResult.failed:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Gagal menyimpan nilai. Periksa koneksi dan coba lagi.'),
+          ),
+        );
+      case SaveResult.saved:
+      case SaveResult.ignored:
+        break;
     }
-  }
-
-  // MENGULANG KUIS
-  void _ulangi(int jumlahSoal) {
-    setState(() {
-      _jawaban
-        ..clear()
-        ..addAll(List.filled(jumlahSoal, -1));
-
-      _nomor = 0;
-      _selesai = false;
-      _nilaiAkhir = 0;
-      _jumlahBenar = 0;
-    });
   }
 
   @override
@@ -140,57 +93,35 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
       body: Column(
         children: [
           const UserBackHeader('Kuis Pembelajaran'),
-          Expanded(
-            child: FutureBuilder<List<OnlineQuestion>>(
-              future: _futureSoal,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const UserStateMessage(
-                    icon: Icons.cloud_off_rounded,
-                    text: 'Gagal memuat soal. Periksa koneksi dan coba lagi.',
-                  );
-                }
-
-                if (!snapshot.hasData) {
-                  return const UserLoading();
-                }
-
-                final soal = snapshot.data!;
-
-                if (soal.isEmpty) {
-                  return const UserStateMessage(
-                    icon: Icons.quiz_outlined,
-                    text:
-                        'Soal belum tersedia. Jika sedang offline, sambungkan '
-                        'ke internet lalu buka kuis ini lagi.',
-                  );
-                }
-
-                // INISIALISASI JAWABAN
-                if (_jawaban.length != soal.length) {
-                  _jawaban
-                    ..clear()
-                    ..addAll(
-                      List.filled(soal.length, -1),
-                    );
-                }
-
-                if (_selesai) {
-                  return _hasilKuis(soal);
-                }
-
-                return _tampilanSoal(soal);
-              },
-            ),
-          ),
+          Expanded(child: _isi()),
         ],
       ),
     );
   }
 
+  Widget _isi() {
+    switch (_vm.status) {
+      case LoadStatus.error:
+        return const UserStateMessage(
+          icon: Icons.cloud_off_rounded,
+          text: 'Gagal memuat soal. Periksa koneksi dan coba lagi.',
+        );
+      case LoadStatus.loading:
+        return const UserLoading();
+      case LoadStatus.empty:
+        return const UserStateMessage(
+          icon: Icons.quiz_outlined,
+          text: 'Soal belum tersedia. Jika sedang offline, sambungkan '
+              'ke internet lalu buka kuis ini lagi.',
+        );
+      case LoadStatus.data:
+        return _selesai ? _hasilKuis(_vm.soal) : _tampilanSoal(_vm.soal);
+    }
+  }
+
   // TAMPILAN PERTANYAAN
   Widget _tampilanSoal(
-    List<OnlineQuestion> soal,
+    List<Soal> soal,
   ) {
     final pertanyaan = soal[_nomor];
 
@@ -293,14 +224,8 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
                   _PilihanJawaban(
                     huruf: String.fromCharCode(65 + i),
                     label: pertanyaan.options[i],
-                    selected: _jawaban[_nomor] == i,
-                    onTap: () {
-                      if (_menyimpan) return;
-
-                      setState(() {
-                        _jawaban[_nomor] = i;
-                      });
-                    },
+                    selected: _vm.jawabanSaatIni == i,
+                    onTap: () => _vm.pilih(i),
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -313,16 +238,14 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
           terakhir ? 'Selesaikan Kuis' : 'Berikutnya',
           icon: terakhir ? Icons.check_rounded : Icons.arrow_forward_rounded,
           loading: _menyimpan,
-          onTap: _jawaban[_nomor] < 0 || _menyimpan
-              ? null
-              : () => _berikutnya(soal),
+          onTap: _vm.bisaLanjut ? _berikutnya : null,
         ),
         if (_nomor > 0) ...[
           const SizedBox(height: 12),
           UserOutlineButton(
             'Soal Sebelumnya',
             icon: Icons.arrow_back_rounded,
-            onTap: _menyimpan ? null : () => setState(() => _nomor--),
+            onTap: _menyimpan ? null : _vm.sebelumnya,
           ),
         ],
       ],
@@ -331,7 +254,7 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
 
   // HALAMAN HASIL KUIS
   Widget _hasilKuis(
-    List<OnlineQuestion> soal,
+    List<Soal> soal,
   ) {
     return UserPageBody(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -444,7 +367,7 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
               UserPrimaryButton(
                 'Ulangi Kuis',
                 icon: Icons.replay_rounded,
-                onTap: () => _ulangi(soal.length),
+                onTap: _vm.ulangi,
               ),
               const SizedBox(height: 12),
               UserOutlineButton(

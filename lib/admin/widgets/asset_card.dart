@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme.dart';
-import '../admin_data.dart';
+import '../../models/kamus_entry.dart';
 import '../admin_theme.dart';
 
 class AssetThumb extends StatelessWidget {
-  final SignAsset asset;
+  final KamusEntry asset;
   final int? cacheWidth;
   const AssetThumb({super.key, required this.asset, this.cacheWidth});
 
@@ -61,7 +61,7 @@ class AssetThumb extends StatelessWidget {
 }
 
 class AssetCard extends StatelessWidget {
-  final SignAsset asset;
+  final KamusEntry asset;
   final int cacheWidth;
   final VoidCallback? onOpen; // hanya untuk video
   final VoidCallback onEdit;

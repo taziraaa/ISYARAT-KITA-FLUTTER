@@ -1,10 +1,11 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../repositories/user_repository.dart';
+import '../models/app_exception.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
+import '../viewmodels/auth_view_model.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -65,23 +66,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _loading = true);
 
     try {
-      await UserRepository()
+      await context
+          .read<AuthViewModel>()
           .register(name: name, email: email, password: password);
 
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
-    } on FirebaseAuthException catch (e) {
+    } on AppException catch (e) {
       if (!mounted) return;
+      if (e.code == 'profile-failed') {
+        debugPrint('Gagal menyimpan profil: ${e.message}');
+        _show('Gagal menyimpan profil (${e.message}).');
+        return;
+      }
       _show(switch (e.code) {
         'email-already-in-use' => 'Email sudah terdaftar. Silakan masuk.',
         'invalid-email' => 'Format email tidak valid.',
         'weak-password' => 'Kata sandi terlalu lemah.',
         _ => 'Pendaftaran gagal (${e.code}).',
       });
-    } on FirebaseException catch (e) {
-      debugPrint('Gagal menyimpan profil: ${e.code}');
-      if (!mounted) return;
-      _show('Gagal menyimpan profil (${e.code}).');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

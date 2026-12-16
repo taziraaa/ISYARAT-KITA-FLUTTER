@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme.dart';
-import '../admin_data.dart';
+import '../../models/modul_draft.dart';
 import '../admin_theme.dart';
 import '../image_picking.dart';
 import '../validators.dart';
@@ -11,11 +11,11 @@ import '../widgets/admin_sheet.dart';
 import '../widgets/inline_banner.dart';
 import '../widgets/upload_dropzone.dart';
 
-Future<Question?> showSoalSheet(BuildContext context, {Question? edit}) =>
-    showAdminSheet<Question>(context, (_) => _SoalSheet(edit: edit));
+Future<SoalDraft?> showSoalSheet(BuildContext context, {SoalDraft? edit}) =>
+    showAdminSheet<SoalDraft>(context, (_) => _SoalSheet(edit: edit));
 
 class _SoalSheet extends StatefulWidget {
-  final Question? edit;
+  final SoalDraft? edit;
   const _SoalSheet({required this.edit});
 
   @override
@@ -23,8 +23,8 @@ class _SoalSheet extends StatefulWidget {
 }
 
 class _SoalSheetState extends State<_SoalSheet> {
-  late final Question _q = widget.edit?.copy() ??
-      Question('', [Option(), Option(), Option(), Option()]);
+  late final SoalDraft _q = widget.edit?.copy() ??
+      SoalDraft('', [OptionDraft(), OptionDraft(), OptionDraft(), OptionDraft()]);
 
   String? _error;
   Set<int> _bad = {}; // -1 = pertanyaan, 0..3 = pilihan

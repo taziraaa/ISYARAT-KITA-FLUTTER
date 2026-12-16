@@ -1,13 +1,15 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../admin_nav.dart';
-import '../../services/modul_service.dart';
+import '../../models/modul.dart';
+import '../../viewmodels/admin/admin_modul_view_model.dart';
+import '../../viewmodels/admin/admin_stats_view_model.dart';
+import '../../viewmodels/error_messages.dart';
+import '../../viewmodels/load_status.dart';
 import '../../theme.dart';
 import 'modul_editor_screen.dart';
 import '../admin_theme.dart';
-import '../models/modul_row.dart';
-import '../services/admin_stats_service.dart';
 import '../sheets/action_sheet.dart';
 import '../sheets/modul_sheet.dart';
 import '../sheets/migrasi_flow.dart';
@@ -28,12 +30,10 @@ class ModulListScreen extends StatefulWidget {
 }
 
 class _ModulListScreenState extends State<ModulListScreen> {
-  final _service = ModulService();
-  final _stats = AdminStatsService.instance;
+  late final AdminModulViewModel _vm = context.read<AdminModulViewModel>();
+  late final AdminStatsViewModel _stats =
+      context.read<AdminStatsViewModel>();
 
-  late Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
-      _service.getModuls();
-  List<ModulRow>? _rows;
   String _query = '';
   ModulFilter _filter = ModulFilter.semua;
   Key _searchKey = UniqueKey();
@@ -41,6 +41,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
   @override
   void initState() {
     super.initState();
+    _vm.start();
     AdminCommands.modulFilter.addListener(_applyCommand);
   }
 
@@ -63,20 +64,18 @@ class _ModulListScreenState extends State<ModulListScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _stream,
-        builder: (context, snap) {
-          if (snap.hasData) _rows = ModulRow.fromSnapshot(snap.data!);
-          return ListenableBuilder(
-            listenable: _stats,
-            builder: (_, __) => _content(snap.hasError),
-          );
-        },
-      );
+  Widget build(BuildContext context) {
+    // Daftar modul dan cache jumlah materi/soal sama-sama memicu rebuild.
+    context.watch<AdminModulViewModel>();
+    context.watch<AdminStatsViewModel>();
+    return _content(_vm.hasError);
+  }
 
   Widget _content(bool hasError) {
-    final rows = _rows;
+    final rows = (_vm.status == LoadStatus.loading ||
+            _vm.status == LoadStatus.error)
+        ? null
+        : _vm.moduls;
     if (rows != null) _stats.ensure(rows.map((r) => r.id));
     final kids = <Widget>[
       AdminTabHeader(
@@ -95,7 +94,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
           title: 'Gagal memuat modul',
           message: 'Periksa koneksi internetmu.',
           actionLabel: 'Coba lagi',
-          onAction: () => setState(() => _stream = _service.getModuls()),
+          onAction: _vm.retry,
         ),
         const SizedBox(height: 12),
       ]);
@@ -121,7 +120,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
     );
   }
 
-  List<Widget> _items(List<ModulRow> rows) {
+  List<Widget> _items(List<Modul> rows) {
     final nTerbit = rows.where((r) => r.published).length;
     final q = _query.trim().toLowerCase();
     final shown = rows.where((r) {
@@ -261,7 +260,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
 
   // ───────────── aksi ─────────────
 
-  Future<void> _openSheet([ModulRow? r]) async {
+  Future<void> _openSheet([Modul? r]) async {
     final c = r == null ? null : _stats.countsOf(r.id);
     final msg = await showModulSheet(
       context,
@@ -276,7 +275,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
     if (msg != null && mounted) AdminToast.show(context, msg);
   }
 
-  Future<void> _openEditor(ModulRow r) async {
+  Future<void> _openEditor(Modul r) async {
     final msg = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => ModulEditor(modulId: r.id)),
     );
@@ -285,7 +284,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
     if (msg != null) AdminToast.show(context, msg);
   }
 
-  Future<void> _menu(ModulRow r) async {
+  Future<void> _menu(Modul r) async {
     final a = await showModulActionSheet(
       context,
       title: r.title,
@@ -304,7 +303,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
     }
   }
 
-  Future<void> _setPublished(ModulRow r, bool next) async {
+  Future<void> _setPublished(Modul r, bool next) async {
     if (next) {
       final c = _stats.countsOf(r.id) ?? await _stats.load(r.id);
       if (!mounted) return;
@@ -322,7 +321,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
       }
     }
     try {
-      await _service.ubahPublikasi(id: r.id, published: next);
+      await _vm.setPublished(r.id, next);
       if (!mounted) return;
       AdminToast.show(
         context,
@@ -340,7 +339,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
     }
   }
 
-  Future<void> _delete(ModulRow r) async {
+  Future<void> _delete(Modul r) async {
     final ok = await ConfirmDialog.show(
       context,
       title: 'Hapus modul ini?',
@@ -350,7 +349,7 @@ class _ModulListScreenState extends State<ModulListScreen> {
     );
     if (!ok || !mounted) return;
     try {
-      await _service.hapusModul(r.id);
+      await _vm.hapus(r.id);
       _stats.forget(r.id);
       if (mounted) AdminToast.show(context, 'Modul berhasil dihapus.');
     } catch (e) {

@@ -1,6 +1,6 @@
-import 'admin_data.dart';
+import '../models/modul_draft.dart';
 
-String? validasiSoal(Question q) {
+String? validasiSoal(SoalDraft q) {
   if (q.text.trim().isEmpty) return 'Pertanyaan belum diisi.';
   if (q.text.length > 1000) {
     return 'Pertanyaan terlalu panjang (maksimal 1000 karakter).';

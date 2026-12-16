@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../asset_video_player.dart';
-import '../../services/kamus_service.dart';
-import '../../services/modul_service.dart' show pesanError;
+import '../../models/kamus_entry.dart';
+import '../../viewmodels/error_messages.dart';
+import '../../viewmodels/kamus_view_model.dart';
 import '../../theme.dart';
-import '../admin_data.dart';
 import '../admin_theme.dart';
 import '../sheets/asset_sheet.dart';
 import '../widgets/admin_button.dart';
@@ -32,7 +33,7 @@ class _AssetScreenState extends State<AssetScreen> {
   @override
   void initState() {
     super.initState();
-    KamusService.mulai();
+    context.read<KamusViewModel>().start();
     AdminCommands.openAssetSheet.addListener(_onOpenSheet);
   }
 
@@ -47,14 +48,11 @@ class _AssetScreenState extends State<AssetScreen> {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, c) => ListenableBuilder(
-          listenable: adminStore,
-          builder: (_, __) => _content(c.maxWidth),
-        ),
+        builder: (context, c) => _content(c.maxWidth),
       );
 
   Widget _content(double width) {
-    final all = adminStore.assets;
+    final all = context.watch<KamusViewModel>().assets;
     final nHuruf = all.where((a) => a.isLetter).length;
     final q = _query.trim().toLowerCase();
     final shown = all.where((a) {
@@ -196,12 +194,12 @@ class _AssetScreenState extends State<AssetScreen> {
 
   // ───────────── aksi ─────────────
 
-  Future<void> _openSheet([SignAsset? a]) async {
+  Future<void> _openSheet([KamusEntry? a]) async {
     final msg = await showAssetSheet(context, edit: a);
     if (msg != null && mounted) AdminToast.show(context, msg);
   }
 
-  Future<void> _remove(SignAsset a) async {
+  Future<void> _remove(KamusEntry a) async {
     final letter = a.isLetter;
     final ok = await ConfirmDialog.show(
       context,
@@ -215,7 +213,7 @@ class _AssetScreenState extends State<AssetScreen> {
     );
     if (!ok || !mounted) return;
     try {
-      await KamusService.hapus(a.key);
+      await context.read<KamusViewModel>().hapus(a.key);
       if (!mounted) return;
       AdminToast.show(
         context,
@@ -231,7 +229,7 @@ class _AssetScreenState extends State<AssetScreen> {
     }
   }
 
-  void _preview(SignAsset a) => showDialog<void>(
+  void _preview(KamusEntry a) => showDialog<void>(
         context: context,
         barrierColor: AdminColors.scrim,
         builder: (ctx) => Dialog(

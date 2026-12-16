@@ -1,109 +1,40 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
-import '../repositories/user_repository.dart';
-import '../services/modul_service.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
+import '../viewmodels/modul_list_view_model.dart';
 
-class FirebaseProgressCard extends StatefulWidget {
+/// Kartu ringkasan progres belajar. Datanya dari [ModulListViewModel].
+class FirebaseProgressCard extends StatelessWidget {
   const FirebaseProgressCard({super.key});
 
   @override
-  State<FirebaseProgressCard> createState() => _FirebaseProgressCardState();
-}
-
-class _FirebaseProgressCardState extends State<FirebaseProgressCard> {
-  final _users = UserRepository();
-  final _moduls = ModulService();
-
-  late final _user = _users.currentUser;
-
-  late final _modulStream = _moduls.getModuls();
-
-  late final _progressStream = _users.watchProgress(_user!.uid);
-
-  @override
   Widget build(BuildContext context) {
-    final user = _user;
+    final vm = context.watch<ModulListViewModel>();
 
-    if (user == null) {
-      return Text(
-        'Silakan login terlebih dahulu.',
-        style: UserText.body(size: 14),
+    if (vm.modulError) {
+      return const UserNotice(
+        icon: Icons.cloud_off_rounded,
+        text: 'Gagal membaca daftar modul.',
+        error: true,
       );
     }
+    if (!vm.modulLoaded) return const UserLoading(height: 140);
 
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: _modulStream,
-      builder: (context, modulSnapshot) {
-        if (modulSnapshot.hasError) {
-          return const UserNotice(
-            icon: Icons.cloud_off_rounded,
-            text: 'Gagal membaca daftar modul.',
-            error: true,
-          );
-        }
+    if (vm.progressError) {
+      return const UserNotice(
+        icon: Icons.cloud_off_rounded,
+        text: 'Gagal membaca progres belajar.',
+        error: true,
+      );
+    }
+    if (!vm.progressLoaded) return const UserLoading(height: 140);
 
-        if (!modulSnapshot.hasData) {
-          return const UserLoading(height: 140);
-        }
-
-        final daftarModul = modulSnapshot.data!.docs
-            .where((doc) => ModulService.isPublished(doc.data()))
-            .toList();
-        final totalModul = daftarModul.length;
-
-        final semuaIdModul = daftarModul.map((doc) => doc.id).toSet();
-
-        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: _progressStream,
-          builder: (context, progressSnapshot) {
-            if (progressSnapshot.hasError) {
-              return const UserNotice(
-                icon: Icons.cloud_off_rounded,
-                text: 'Gagal membaca progres belajar.',
-                error: true,
-              );
-            }
-
-            if (!progressSnapshot.hasData) {
-              return const UserLoading(height: 140);
-            }
-
-            final daftarProgress = progressSnapshot.data!.docs
-                .where(
-                  (doc) => semuaIdModul.contains(doc.id),
-                )
-                .where(
-                  (doc) => doc.data()['lastScore'] is num,
-                )
-                .toList();
-
-            final dikerjakan = daftarProgress.length;
-
-            final persen =
-                totalModul == 0 ? 0 : (dikerjakan / totalModul * 100).round();
-
-            int? nilaiTerakhir;
-
-            if (daftarProgress.isNotEmpty) {
-              daftarProgress.sort((a, b) {
-                final aTanggal = a.data()['lastAttemptAt'];
-                final bTanggal = b.data()['lastAttemptAt'];
-
-                final aWaktu =
-                    aTanggal is Timestamp ? aTanggal.millisecondsSinceEpoch : 0;
-
-                final bWaktu =
-                    bTanggal is Timestamp ? bTanggal.millisecondsSinceEpoch : 0;
-
-                return bWaktu.compareTo(aWaktu);
-              });
-
-              nilaiTerakhir =
-                  (daftarProgress.first.data()['lastScore'] as num).toInt();
-            }
+    final totalModul = vm.moduls.length;
+    final dikerjakan = vm.completedCount;
+    final persen = totalModul == 0 ? 0 : (dikerjakan / totalModul * 100).round();
+    final nilaiTerakhir = vm.latestScore;
 
             return UserCard(
               padding: const EdgeInsets.all(20),
@@ -182,9 +113,5 @@ class _FirebaseProgressCardState extends State<FirebaseProgressCard> {
                 ],
               ),
             );
-          },
-        );
-      },
-    );
   }
 }

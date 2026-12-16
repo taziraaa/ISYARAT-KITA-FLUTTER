@@ -1,11 +1,12 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../cloud_auth_gate.dart';
-import '../repositories/user_repository.dart';
+import '../models/app_exception.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
+import '../viewmodels/auth_view_model.dart';
 import 'register.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await UserRepository().signIn(email: email, password: password);
+      await context.read<AuthViewModel>().signIn(email, password);
 
       if (!mounted) return;
 
@@ -55,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
         userRoute(const CloudAuthGate()),
         (route) => false,
       );
-    } on FirebaseAuthException catch (e) {
+    } on AppException catch (e) {
       if (!mounted) return;
 
       if (e.code == 'network-request-failed') {
@@ -95,8 +96,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      await UserRepository().sendPasswordReset(email);
-    } on FirebaseAuthException catch (e) {
+      await context.read<AuthViewModel>().sendPasswordReset(email);
+    } on AppException catch (e) {
       if (!mounted) return;
       if (e.code == 'network-request-failed') {
         _snack('Tidak ada koneksi internet. Coba lagi.');

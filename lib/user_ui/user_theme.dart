@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../text_theme_bridge.dart';
 
 /// Sistem desain khusus halaman USER IsyaratKita.
 ///
@@ -128,7 +129,7 @@ ThemeData buildUserTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.white,
     canvasColor: Colors.white,
-    textTheme: textTheme,
+    textTheme: toMaterialUiTextTheme(textTheme),
     splashFactory: InkRipple.splashFactory,
     highlightColor: Colors.transparent,
     dividerColor: UserColors.border,

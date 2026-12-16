@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../services/modul_service.dart';
+import '../../viewmodels/admin/admin_modul_view_model.dart';
+import '../../viewmodels/error_messages.dart';
 import '../../theme.dart';
 import '../admin_theme.dart';
 import '../widgets/admin_button.dart';
@@ -83,17 +85,17 @@ class _ModulSheetState extends State<_ModulSheet> {
       _saving = true;
       _formError = null;
     });
-    final svc = ModulService();
+    final svc = context.read<AdminModulViewModel>();
     try {
       if (_edit) {
-        await svc.ubahModul(
+        await svc.ubah(
           id: widget.id!,
           title: title,
           description: _desc,
           coverAsset: _cover ?? '',
         );
       } else {
-        await svc.tambahModul(
+        await svc.tambah(
           title: title,
           description: _desc,
           coverAsset: _cover,

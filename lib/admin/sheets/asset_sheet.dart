@@ -1,11 +1,12 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../services/kamus_service.dart';
-import '../../services/modul_service.dart' show pesanError;
+import '../../viewmodels/error_messages.dart';
+import '../../viewmodels/kamus_view_model.dart';
 import '../../theme.dart';
-import '../admin_data.dart';
+import '../../models/kamus_entry.dart';
 import '../admin_theme.dart';
 import '../image_picking.dart';
 import '../widgets/admin_button.dart';
@@ -15,11 +16,11 @@ import '../widgets/asset_card.dart';
 import '../widgets/inline_banner.dart';
 import '../widgets/upload_dropzone.dart';
 
-Future<String?> showAssetSheet(BuildContext context, {SignAsset? edit}) =>
+Future<String?> showAssetSheet(BuildContext context, {KamusEntry? edit}) =>
     showAdminSheet<String>(context, (_) => _AssetSheet(edit: edit));
 
 class _AssetSheet extends StatefulWidget {
-  final SignAsset? edit;
+  final KamusEntry? edit;
   const _AssetSheet({required this.edit});
 
   @override
@@ -57,9 +58,10 @@ class _AssetSheetState extends State<_AssetSheet> {
     if (edit != null && edit.isLetter && nama.toUpperCase() == edit.key) {
       nama = edit.key;
     }
-    final kembar = adminStore.assets.any(
-      (a) => a != edit && a.key.toLowerCase() == nama.toLowerCase(),
-    );
+    final kembar = context.read<KamusViewModel>().assets.any(
+          (a) =>
+              a.key != edit?.key && a.key.toLowerCase() == nama.toLowerCase(),
+        );
 
     String? ne;
     if (nama.isEmpty) {
@@ -88,7 +90,9 @@ class _AssetSheetState extends State<_AssetSheet> {
       _formError = null;
     });
     try {
-      await KamusService.simpan(nama, _bytes!, keyLama: edit?.key);
+      await context
+          .read<KamusViewModel>()
+          .simpan(nama, _bytes!, keyLama: edit?.key);
       if (!mounted) return;
       Navigator.pop(context, 'Asset “$nama” disimpan.');
     } catch (e) {

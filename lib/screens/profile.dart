@@ -1,12 +1,15 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../cloud_auth_gate.dart';
 import '../components/firebase_progress_card.dart';
-import '../repositories/user_repository.dart';
+import '../models/app_exception.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
+import '../viewmodels/auth_view_model.dart';
+import '../viewmodels/load_status.dart';
+import '../viewmodels/profile_view_model.dart';
 
 // ───────────────────────── PROFILE ─────────────────────────
 
@@ -15,79 +18,28 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final users = UserRepository();
-    final user = users.currentUser;
-
-    if (user == null) {
-      return const UserStateMessage(
-        icon: Icons.lock_outline_rounded,
-        text: 'Silakan login terlebih dahulu.',
-      );
-    }
+    final vm = context.watch<ProfileViewModel>();
 
     return UserPageBody(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
       children: [
         const UserReveal(index: 0, child: UserTabTitle('Profile')),
 
-        // NAMA USER DARI FIRESTORE
+        // NAMA USER
         UserReveal(
           index: 1,
-          child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-            stream: users.watchUser(user.uid),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return const UserNotice(
-                  icon: Icons.cloud_off_rounded,
-                  text: 'Gagal memuat nama pengguna.',
-                  error: true,
-                );
-              }
-
-              if (!snapshot.hasData) {
-                return const UserLoading(height: 160);
-              }
-
-              final nama = snapshot.data?.data()?['name']?.toString() ??
-                  'Pengguna IsyaratKita';
-
-              return UserCard(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    UserAvatar(name: nama, size: 68),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            nama,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: UserText.title(),
-                          ),
-                          const SizedBox(height: 4),
-                          // EMAIL DARI FIREBASE AUTHENTICATION
-                          Text(
-                            user.email ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: UserText.body(size: 14),
-                          ),
-                          const SizedBox(height: 10),
-                          const UserBadge(
-                            'PELAJAR BISINDO',
-                            icon: Icons.school_outlined,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+          child: switch (vm.status) {
+            LoadStatus.error => const UserNotice(
+                icon: Icons.cloud_off_rounded,
+                text: 'Gagal memuat nama pengguna.',
+                error: true,
+              ),
+            LoadStatus.loading => const UserLoading(height: 160),
+            _ => _ProfileCard(
+                nama: vm.user?.name ?? 'Pengguna IsyaratKita',
+                email: vm.email,
+              ),
+          },
         ),
 
         const SizedBox(height: 16),
@@ -109,8 +61,15 @@ class ProfileScreen extends StatelessWidget {
                   subtitle: 'Informasi akun pengguna',
                   icon: Icons.manage_accounts_outlined,
                   onTap: () {
+                    // Rute baru bukan turunan provider milik MainShell, jadi
+                    // ViewModel yang sama diteruskan lewat .value.
                     Navigator.of(context).push(
-                      userRoute(const EditProfileScreen()),
+                      userRoute(
+                        ChangeNotifierProvider<ProfileViewModel>.value(
+                          value: vm,
+                          child: const EditProfileScreen(),
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -139,6 +98,48 @@ class ProfileScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ProfileCard extends StatelessWidget {
+  final String nama;
+  final String email;
+  const _ProfileCard({required this.nama, required this.email});
+
+  @override
+  Widget build(BuildContext context) => UserCard(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            UserAvatar(name: nama, size: 68),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nama,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: UserText.title(),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: UserText.body(size: 14),
+                  ),
+                  const SizedBox(height: 10),
+                  const UserBadge(
+                    'PELAJAR BISINDO',
+                    icon: Icons.school_outlined,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 // ───────────────────────── MENU ROW ─────────────────────────
@@ -251,7 +252,7 @@ Future<void> _confirmLogout(
   }
 
   try {
-    await UserRepository().signOut();
+    await context.read<AuthViewModel>().signOut();
 
     if (!context.mounted) return;
 
@@ -280,88 +281,24 @@ class EditProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final users = UserRepository();
-    final user = users.currentUser;
-
-    if (user == null) {
-      return const UserScaffold(
-        body: UserStateMessage(
-          icon: Icons.lock_outline_rounded,
-          text: 'Silakan login kembali.',
-        ),
-      );
-    }
+    final vm = context.watch<ProfileViewModel>();
 
     return UserScaffold(
       body: Column(
         children: [
           const UserBackHeader('Edit Profil'),
           Expanded(
-            child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: users.watchUser(user.uid),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const UserStateMessage(
-                    icon: Icons.cloud_off_rounded,
-                    text: 'Gagal membaca informasi akun.',
-                  );
-                }
-
-                if (!snapshot.hasData) {
-                  return const UserLoading();
-                }
-
-                final nama = snapshot.data?.data()?['name']?.toString() ??
-                    'Pengguna IsyaratKita';
-
-                return UserPageBody(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                  children: [
-                    UserReveal(
-                      index: 0,
-                      child: Center(
-                        child: UserAvatar(name: nama, size: 88),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    UserReveal(
-                      index: 1,
-                      child: Text(
-                        'Informasi akun kamu ',
-                        textAlign: TextAlign.center,
-                        style: UserText.body(size: 14),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    UserReveal(
-                      index: 2,
-                      child: _NamaForm(uid: user.uid, nama: nama),
-                    ),
-                    const SizedBox(height: 20),
-                    UserReveal(
-                      index: 3,
-                      child: UserReadOnlyField(
-                        label: 'Alamat email',
-                        value: user.email ?? '',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const UserReveal(
-                      index: 4,
-                      child: UserNotice(
-                        icon: Icons.info_outline_rounded,
-                        text: 'Email belum bisa diubah.',
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    UserOutlineButton(
-                      'Kembali ke Profil',
-                      onTap: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                );
-              },
-            ),
+            child: switch (vm.status) {
+              LoadStatus.error => const UserStateMessage(
+                  icon: Icons.cloud_off_rounded,
+                  text: 'Gagal membaca informasi akun.',
+                ),
+              LoadStatus.loading => const UserLoading(),
+              _ => _EditProfileBody(
+                  nama: vm.user?.name ?? 'Pengguna IsyaratKita',
+                  email: vm.email,
+                ),
+            },
           ),
         ],
       ),
@@ -369,10 +306,63 @@ class EditProfileScreen extends StatelessWidget {
   }
 }
 
-class _NamaForm extends StatefulWidget {
-  final String uid;
+class _EditProfileBody extends StatelessWidget {
   final String nama;
-  const _NamaForm({required this.uid, required this.nama});
+  final String email;
+  const _EditProfileBody({required this.nama, required this.email});
+
+  @override
+  Widget build(BuildContext context) => UserPageBody(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        children: [
+          UserReveal(
+            index: 0,
+            child: Center(
+              child: UserAvatar(name: nama, size: 88),
+            ),
+          ),
+          const SizedBox(height: 20),
+          UserReveal(
+            index: 1,
+            child: Text(
+              'Informasi akun kamu ',
+              textAlign: TextAlign.center,
+              style: UserText.body(size: 14),
+            ),
+          ),
+          const SizedBox(height: 24),
+          UserReveal(
+            index: 2,
+            child: _NamaForm(nama: nama),
+          ),
+          const SizedBox(height: 20),
+          UserReveal(
+            index: 3,
+            child: UserReadOnlyField(
+              label: 'Alamat email',
+              value: email,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const UserReveal(
+            index: 4,
+            child: UserNotice(
+              icon: Icons.info_outline_rounded,
+              text: 'Email belum bisa diubah.',
+            ),
+          ),
+          const SizedBox(height: 32),
+          UserOutlineButton(
+            'Kembali ke Profil',
+            onTap: () => Navigator.of(context).pop(),
+          ),
+        ],
+      );
+}
+
+class _NamaForm extends StatefulWidget {
+  final String nama;
+  const _NamaForm({required this.nama});
 
   @override
   State<_NamaForm> createState() => _NamaFormState();
@@ -400,9 +390,9 @@ class _NamaFormState extends State<_NamaForm> {
 
     setState(() => _loading = true);
     try {
-      await UserRepository().updateName(widget.uid, nama);
+      await context.read<ProfileViewModel>().updateName(nama);
       if (mounted) _show('Nama berhasil diperbarui.');
-    } on FirebaseException catch (e) {
+    } on AppException catch (e) {
       if (mounted) _show('Gagal menyimpan nama (${e.code}).');
     } finally {
       if (mounted) setState(() => _loading = false);

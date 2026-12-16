@@ -1,15 +1,15 @@
 import 'dart:typed_data';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../asset_video_player.dart';
 import '../components/youtube_video.dart';
-import '../services/modul_service.dart';
-import '../services/module_media.dart';
+import '../repositories/modul_repository.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
+import '../viewmodels/lesson_view_model.dart';
 import 'cloud_quiz.dart';
 
 class LessonScreen extends StatelessWidget {
@@ -29,196 +29,166 @@ class LessonScreen extends StatelessWidget {
   }
 
   @override
+  Widget build(BuildContext context) =>
+      ChangeNotifierProvider<LessonViewModel>(
+        // Satu ViewModel per layar; berhenti berlangganan saat layar ditutup.
+        create: (c) => LessonViewModel(
+          modulId: id,
+          moduls: c.read<ModulRepository>(),
+        ),
+        child: _LessonView(id: id),
+      );
+}
+
+class _LessonView extends StatelessWidget {
+  final String id;
+  const _LessonView({required this.id});
+
+  @override
   Widget build(BuildContext context) {
-    final modulService = ModulService();
+    final vm = context.watch<LessonViewModel>();
 
     return UserScaffold(
       body: Column(
         children: [
           const UserBackHeader('Materi Pembelajaran'),
-          Expanded(
-            child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: modulService.watchModul(id),
-              builder: (context, modulSnapshot) {
-                if (modulSnapshot.hasError) {
-                  return const UserStateMessage(
-                    icon: Icons.cloud_off_rounded,
-                    text: 'Gagal memuat data modul.',
-                  );
-                }
+          Expanded(child: _content(context, vm)),
+        ],
+      ),
+    );
+  }
 
-                if (!modulSnapshot.hasData) {
-                  return const UserLoading();
-                }
+  Widget _content(BuildContext context, LessonViewModel vm) {
+    if (vm.modulError) {
+      return const UserStateMessage(
+        icon: Icons.cloud_off_rounded,
+        text: 'Gagal memuat data modul.',
+      );
+    }
 
-                final modulData = modulSnapshot.data!.data();
+    final modul = vm.modul;
 
-                if (modulData == null) {
-                  return const UserStateMessage(
-                    icon: Icons.wifi_off_rounded,
-                    text: 'Modul belum tersedia. Periksa koneksi internet.',
-                  );
-                }
+    if (modul == null) {
+      if (!vm.modulMissing) return const UserLoading();
+      return const UserStateMessage(
+        icon: Icons.wifi_off_rounded,
+        text: 'Modul belum tersedia. Periksa koneksi internet.',
+      );
+    }
 
-                if (!ModulService.isPublished(modulData)) {
-                  return const UserStateMessage(
-                    icon: Icons.visibility_off_outlined,
-                    text: 'Modul ini belum dipublikasikan.',
-                  );
-                }
+    if (!modul.published) {
+      return const UserStateMessage(
+        icon: Icons.visibility_off_outlined,
+        text: 'Modul ini belum dipublikasikan.',
+      );
+    }
 
-                final judul = modulData['title']?.toString() ?? 'Modul';
+    if (vm.materiError != null) {
+      return UserStateMessage(
+        icon: Icons.error_outline_rounded,
+        text: 'Gagal memuat materi: ${vm.materiError}',
+      );
+    }
 
-                final deskripsi = modulData['description']?.toString() ?? '';
-                final coverAsset = modulData['coverAsset']?.toString() ?? '';
+    final materi = vm.materi;
+    if (materi == null) return const UserLoading();
 
-                return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: modulService.watchMateri(id),
-                  builder: (context, materiSnapshot) {
-                    if (materiSnapshot.hasError) {
-                      return UserStateMessage(
-                        icon: Icons.error_outline_rounded,
-                        text: 'Gagal memuat materi: '
-                            '${materiSnapshot.error}',
-                      );
-                    }
+    final judul = modul.title.isEmpty ? 'Modul' : modul.title;
+    final deskripsi = modul.description;
+    final coverAsset = modul.coverAsset ?? '';
+    final daftarMateri = materi.items;
 
-                    if (!materiSnapshot.hasData) {
-                      return const UserLoading();
-                    }
-
-                    final daftarMateri = [...materiSnapshot.data!.docs]
-                      ..sort((a, b) {
-                        int orderOf(
-                          QueryDocumentSnapshot<Map<String, dynamic>> doc,
-                        ) {
-                          final order = doc.data()['order'];
-                          if (order is num) return order.toInt();
-                          final match =
-                              RegExp(r'(?:materi-)?(\d+)$').firstMatch(doc.id);
-                          return match == null
-                              ? 9999
-                              : int.parse(match.group(1)!);
-                        }
-
-                        return orderOf(a).compareTo(orderOf(b));
-                      });
-
-                    return UserPageBody(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                      children: [
-                        UserReveal(
-                          index: 0,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: UserBadge(
-                                  '${daftarMateri.length} MATERI',
-                                  icon: Icons.auto_stories_rounded,
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(judul, style: UserText.display()),
-                              if (deskripsi.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text(deskripsi, style: UserText.body()),
-                              ],
-                            ],
-                          ),
-                        ),
-                        if (coverAsset.isNotEmpty) ...[
-                          const SizedBox(height: 20),
-                          UserReveal(
-                            index: 1,
-                            child: Hero(
-                              tag: 'modul-cover-$id',
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  UserRadius.card,
-                                ),
-                                child: Image.asset(
-                                  coverAsset,
-                                  width: double.infinity,
-                                  height: 190,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const SizedBox.shrink(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 24),
-                        if (daftarMateri.isEmpty)
-                          UserReveal(
-                            index: 2,
-                            child: UserNotice(
-                              icon: Icons.info_outline_rounded,
-                              text: materiSnapshot.data!.metadata.isFromCache
-                                  ? 'Materi belum tersedia. Sambungkan ke internet '
-                                      'untuk memuatnya.'
-                                  : 'Belum ada materi pada modul ini.',
-                            ),
-                          ),
-                        for (var i = 0; i < daftarMateri.length; i++)
-                          UserReveal(
-                            key: ValueKey('materi-${daftarMateri[i].id}'),
-                            index: i + 2,
-                            child: _MateriSection(
-                              number: i + 1,
-                              images: decodeModuleImages(
-                                daftarMateri[i].data()['images'],
-                              ),
-                              title:
-                                  daftarMateri[i].data()['title']?.toString() ??
-                                      '',
-                              body:
-                                  daftarMateri[i].data()['body']?.toString() ??
-                                      '',
-                              assetPath: daftarMateri[i]
-                                  .data()['assetPath']
-                                  ?.toString(),
-                              youtubeUrl: daftarMateri[i]
-                                  .data()['youtubeUrl']
-                                  ?.toString(),
-                            ),
-                          ),
-                        const SizedBox(height: 4),
-                        const UserNotice(
-                          icon: Icons.lightbulb_outline_rounded,
-                          title: 'Petunjuk Belajar',
-                          text: 'Pelajari materi dengan '
-                              'saksama sebelum mengerjakan '
-                              'kuis pembelajaran.',
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Kuis mengambil soal dari subkoleksi Firestore modul ini.
-                        UserPrimaryButton(
-                          'Kuis Pembelajaran',
-                          icon: Icons.arrow_forward_rounded,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              userRoute(
-                                CloudQuizScreen(
-                                  modulId: id,
-                                  modulTitle: judul,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
+    return UserPageBody(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      children: [
+        UserReveal(
+          index: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: UserBadge(
+                  '${daftarMateri.length} MATERI',
+                  icon: Icons.auto_stories_rounded,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(judul, style: UserText.display()),
+              if (deskripsi.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(deskripsi, style: UserText.body()),
+              ],
+            ],
+          ),
+        ),
+        if (coverAsset.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          UserReveal(
+            index: 1,
+            child: Hero(
+              tag: 'modul-cover-$id',
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(UserRadius.card),
+                child: Image.asset(
+                  coverAsset,
+                  width: double.infinity,
+                  height: 190,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
             ),
           ),
         ],
-      ),
+        const SizedBox(height: 24),
+        if (daftarMateri.isEmpty)
+          UserReveal(
+            index: 2,
+            child: UserNotice(
+              icon: Icons.info_outline_rounded,
+              text: materi.fromCache
+                  ? 'Materi belum tersedia. Sambungkan ke internet '
+                      'untuk memuatnya.'
+                  : 'Belum ada materi pada modul ini.',
+            ),
+          ),
+        for (var i = 0; i < daftarMateri.length; i++)
+          UserReveal(
+            key: ValueKey('materi-${daftarMateri[i].id}'),
+            index: i + 2,
+            child: _MateriSection(
+              number: i + 1,
+              images: daftarMateri[i].images,
+              title: daftarMateri[i].title,
+              body: daftarMateri[i].body,
+              assetPath: daftarMateri[i].assetPath,
+              youtubeUrl: daftarMateri[i].youtubeUrl,
+            ),
+          ),
+        const SizedBox(height: 4),
+        const UserNotice(
+          icon: Icons.lightbulb_outline_rounded,
+          title: 'Petunjuk Belajar',
+          text: 'Pelajari materi dengan '
+              'saksama sebelum mengerjakan '
+              'kuis pembelajaran.',
+        ),
+        const SizedBox(height: 20),
+
+        // Kuis mengambil soal dari subkoleksi Firestore modul ini.
+        UserPrimaryButton(
+          'Kuis Pembelajaran',
+          icon: Icons.arrow_forward_rounded,
+          onTap: () {
+            Navigator.of(context).push(
+              userRoute(
+                CloudQuizScreen(modulId: id, modulTitle: judul),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
