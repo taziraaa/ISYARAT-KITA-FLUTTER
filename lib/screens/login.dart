@@ -57,8 +57,17 @@ class _LoginScreenState extends State<LoginScreen> {
         userRoute(const CloudAuthGate()),
         (route) => false,
       );
-    } on FirebaseAuthException {
+    } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+
+      if (e.code == 'network-request-failed') {
+        _snack('Tidak ada koneksi internet. Coba lagi.');
+        return;
+      }
+      if (e.code == 'too-many-requests') {
+        _snack('Terlalu banyak percobaan. Coba lagi beberapa saat lagi.');
+        return;
+      }
 
       setState(() => _error = true);
     } catch (_) {

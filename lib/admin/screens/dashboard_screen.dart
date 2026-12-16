@@ -10,7 +10,6 @@ import '../admin_nav.dart';
 import '../admin_theme.dart';
 import '../models/modul_row.dart';
 import '../services/admin_stats_service.dart';
-import '../sheets/migrasi_flow.dart';
 import '../sheets/modul_sheet.dart';
 import '../widgets/admin_toast.dart';
 import '../widgets/hero_stat_card.dart';
@@ -131,17 +130,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: StatCard(
-                  variant: warnVariant,
-                  icon: warnVariant == StatVariant.ok
-                      ? Icons.check_circle_outline
-                      : Icons.warning_amber_rounded,
-                  value: total == 0 ? 0 : noSoal,
-                  label: warnVariant == StatVariant.ok
-                      ? 'Semua modul punya soal'
-                      : 'Modul belum ada soal',
-                  onTap: () => widget.onGo(AdminTab.modul),
-                ),
+                child: warnVariant == StatVariant.warn
+                    ? StatCard(
+                        variant: warnVariant,
+                        icon: Icons.warning_amber_rounded,
+                        value: noSoal,
+                        label: 'Modul belum ada soal',
+                        onTap: () => widget.onGo(AdminTab.modul),
+                      )
+                    : StatCard(
+                        icon: Icons.edit_note_outlined,
+                        value: (total == null || published == null)
+                            ? null
+                            : total - published,
+                        label: 'Modul draft',
+                        onTap: () => widget.onGo(AdminTab.modul),
+                      ),
               ),
             ],
           ),
@@ -172,14 +176,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     widget.onGo(AdminTab.asset);
                     AdminCommands.newAsset();
                   },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: QuickActionTile(
-                  icon: Icons.cloud_upload_outlined,
-                  label: 'Modul bawaan',
-                  onTap: () => MigrasiFlow.run(context),
                 ),
               ),
             ],

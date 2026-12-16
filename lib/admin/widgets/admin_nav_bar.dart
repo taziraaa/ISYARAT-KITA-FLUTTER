@@ -34,7 +34,7 @@ class AdminNavBar extends StatelessWidget {
               border: Border.all(color: AdminColors.border),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x14087F83),
+                  color: Color(0x14167C87),
                   blurRadius: 16,
                   offset: Offset(0, 4),
                 ),

@@ -433,8 +433,7 @@ class _CloudQuizScreenState extends State<CloudQuizScreen> {
           index: 3,
           child: UserNotice(
             icon: Icons.cloud_done_outlined,
-            text: 'Nilai terakhir berhasil disimpan '
-                'ke Cloud Firestore.',
+            text: 'Nilai terakhir berhasil disimpan ',
           ),
         ),
         const SizedBox(height: 24),

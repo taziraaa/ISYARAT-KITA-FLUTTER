@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme.dart';
 import '../admin_theme.dart';
 import 'stat_card.dart';
+import '../../user_ui/user_widgets.dart' show UserHeroCard;
 
 class HeroStatCard extends StatelessWidget {
   final int? published; // null = belum siap
@@ -25,13 +26,8 @@ class HeroStatCard extends StatelessWidget {
       label: known
           ? 'Modul terbit $published dari $total modul'
           : 'Modul terbit, memuat',
-      child: Container(
-        width: double.infinity,
+      child: UserHeroCard(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AdminColors.primary,
-          borderRadius: BorderRadius.circular(28),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

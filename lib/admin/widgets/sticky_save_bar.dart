@@ -21,7 +21,7 @@ class StickySaveBar extends StatelessWidget {
           border: Border(top: BorderSide(color: AdminColors.border)),
           boxShadow: [
             BoxShadow(
-              color: Color(0x14087F83),
+              color: Color(0x14167C87),
               blurRadius: 12,
               offset: Offset(0, -4),
             ),

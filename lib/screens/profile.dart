@@ -97,19 +97,6 @@ class ProfileScreen extends StatelessWidget {
         // PROGRES DARI CLOUD FIRESTORE
         const UserReveal(index: 2, child: FirebaseProgressCard()),
 
-        const SizedBox(height: 16),
-
-        // INFORMASI PROGRES
-        const UserReveal(
-          index: 3,
-          child: UserNotice(
-            icon: Icons.trending_up_rounded,
-            title: 'Teruskan langkah baikmu',
-            text: 'Pantau perkembangan belajarmu melalui '
-                'hasil kuis yang tersimpan di akun Firebase.',
-          ),
-        ),
-
         const SizedBox(height: 24),
 
         // MENU PROFIL
@@ -243,7 +230,7 @@ Future<void> _confirmLogout(
         const SizedBox(height: 10),
         Text(
           'Progres belajarmu tetap tersimpan '
-          'di Firebase. Kamu perlu login kembali '
+          'Kamu perlu login kembali '
           'untuk mengakses aplikasi.',
           style: UserText.body(size: 14),
         ),
@@ -344,8 +331,7 @@ class EditProfileScreen extends StatelessWidget {
                     UserReveal(
                       index: 1,
                       child: Text(
-                        'Informasi akun yang tersimpan '
-                        'di Firebase.',
+                        'Informasi akun kamu ',
                         textAlign: TextAlign.center,
                         style: UserText.body(size: 14),
                       ),

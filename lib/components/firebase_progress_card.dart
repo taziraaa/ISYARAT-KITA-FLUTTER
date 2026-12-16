@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../services/modul_service.dart';
 
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
@@ -50,7 +51,9 @@ class _FirebaseProgressCardState extends State<FirebaseProgressCard> {
           return const UserLoading(height: 140);
         }
 
-        final daftarModul = modulSnapshot.data!.docs;
+        final daftarModul = modulSnapshot.data!.docs
+            .where((doc) => ModulService.isPublished(doc.data()))
+            .toList();
         final totalModul = daftarModul.length;
 
         final semuaIdModul = daftarModul.map((doc) => doc.id).toSet();

@@ -9,7 +9,7 @@ class AdminColors {
   static const ink = AppColors.ink;
   static const inkMuted = AppColors.body;
   static const primary = AppColors.primary;
-  static const primaryDark = Color(0xFF066A6E); // teks kecil di atas tint
+  static const primaryDark = Color(0xFF0F6670); // teks kecil di atas tint
   static const tint = AppColors.tint;
   static const tintBorder = AppColors.tintBorder;
   static const border = AppColors.border;

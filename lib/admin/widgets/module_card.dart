@@ -34,7 +34,7 @@ class ModuleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
-              color: Color(0x0F087F83), blurRadius: 16, offset: Offset(0, 4)),
+              color: Color(0x0F167C87), blurRadius: 16, offset: Offset(0, 4)),
         ],
       ),
       child: Material(

@@ -3,13 +3,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Colors sampled directly from the Figma export.
 class AppColors {
-  static const primary = Color(0xFF087F83);
-  static const tint = Color(0xFFE6F3F2); // light blue surfaces / chips
+  static const primary = Color(0xFF167C87);
+  static const tint = Color(0xFFE0F5F3); // light blue surfaces / chips
   static const tintBorder = Color(0xFFB8DAD7);
-  static const ink = Color(0xFF22363C); // headings
-  static const body = Color(0xFF587178); // secondary text
-  static const muted = Color(0xFF758A91); // hints / captions
-  static const border = Color(0xFFDDE7E6);
+  static const ink = Color(0xFF18343B); // headings
+  static const body = Color(0xFF596D72); // secondary text
+  static const muted = Color(0xFF74868A); // hints / captions
+  static const border = Color(0xFFDBE8E7);
   static const field = Color(0xFFFAFCFC);
   static const error = Color(0xFFB93838);
   static const errorBg = Color(0xFFFFF2F2);
