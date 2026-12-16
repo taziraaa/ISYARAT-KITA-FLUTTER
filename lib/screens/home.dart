@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../components/firebase_progress_card.dart';
 import '../main.dart';
+import '../repositories/user_repository.dart';
 import '../services/modul_service.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
@@ -30,7 +30,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final users = UserRepository();
+    final user = users.currentUser;
 
     if (user == null) {
       return const UserStateMessage(
@@ -40,10 +41,7 @@ class HomeScreen extends StatelessWidget {
     }
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .snapshots(),
+      stream: users.watchUser(user.uid),
       builder: (context, userSnapshot) {
         if (userSnapshot.hasError) {
           return const UserStateMessage(
@@ -63,7 +61,7 @@ class HomeScreen extends StatelessWidget {
             nama.trim().isEmpty ? 'Pengguna' : nama.trim().split(' ').first;
 
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('moduls').snapshots(),
+          stream: ModulService().getModuls(),
           builder: (context, modulSnapshot) {
             if (modulSnapshot.hasError) {
               return const UserStateMessage(
@@ -107,11 +105,7 @@ class HomeScreen extends StatelessWidget {
             ];
 
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(user.uid)
-                  .collection('progress')
-                  .snapshots(),
+              stream: users.watchProgress(user.uid),
               builder: (context, progressSnapshot) {
                 if (progressSnapshot.hasError) {
                   return const UserStateMessage(

@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../repositories/user_repository.dart';
 import '../../services/modul_service.dart' show pesanError;
 import '../../theme.dart';
 import '../admin_theme.dart';
@@ -29,7 +29,7 @@ class _AccountScreenState extends State<AccountScreen> {
     );
     if (!ok || !mounted) return;
     try {
-      await FirebaseAuth.instance.signOut();
+      await UserRepository().signOut();
     } catch (e) {
       if (mounted) {
         AdminToast.show(context, 'Gagal keluar: ${pesanError(e)}',
@@ -40,14 +40,12 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final users = UserRepository();
+    final user = users.currentUser;
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: user == null
           ? null
-          : FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .snapshots(),
+          : users.watchUser(user.uid),
       builder: (context, snap) {
         final raw = (snap.data?.data()?['name'] as String?)?.trim();
         final name = (raw == null || raw.isEmpty) ? 'Admin' : raw;

@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../repositories/user_repository.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
@@ -65,23 +65,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _loading = true);
 
     try {
-      final credential = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(email: email, password: password);
-      final user = credential.user!;
-
-      try {
-        // Role wajib ada, dibaca oleh CloudAuthGate.
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-          'name': name,
-          'email': email,
-          'role': 'user',
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      } catch (_) {
-        // Batalkan akun supaya tidak ada akun tanpa profil.
-        await user.delete();
-        rethrow;
-      }
+      await UserRepository()
+          .register(name: name, email: email, password: password);
 
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);

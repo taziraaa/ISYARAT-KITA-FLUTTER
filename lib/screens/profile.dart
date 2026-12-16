@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../cloud_auth_gate.dart';
 import '../components/firebase_progress_card.dart';
+import '../repositories/user_repository.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
 import '../user_ui/user_widgets.dart';
@@ -15,7 +15,8 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final users = UserRepository();
+    final user = users.currentUser;
 
     if (user == null) {
       return const UserStateMessage(
@@ -33,10 +34,7 @@ class ProfileScreen extends StatelessWidget {
         UserReveal(
           index: 1,
           child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
-                .collection('users')
-                .doc(user.uid)
-                .snapshots(),
+            stream: users.watchUser(user.uid),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return const UserNotice(
@@ -253,7 +251,7 @@ Future<void> _confirmLogout(
   }
 
   try {
-    await FirebaseAuth.instance.signOut();
+    await UserRepository().signOut();
 
     if (!context.mounted) return;
 
@@ -282,7 +280,8 @@ class EditProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final users = UserRepository();
+    final user = users.currentUser;
 
     if (user == null) {
       return const UserScaffold(
@@ -299,10 +298,7 @@ class EditProfileScreen extends StatelessWidget {
           const UserBackHeader('Edit Profil'),
           Expanded(
             child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(user.uid)
-                  .snapshots(),
+              stream: users.watchUser(user.uid),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const UserStateMessage(
@@ -404,10 +400,7 @@ class _NamaFormState extends State<_NamaForm> {
 
     setState(() => _loading = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.uid)
-          .update({'name': nama});
+      await UserRepository().updateName(widget.uid, nama);
       if (mounted) _show('Nama berhasil diperbarui.');
     } on FirebaseException catch (e) {
       if (mounted) _show('Gagal menyimpan nama (${e.code}).');

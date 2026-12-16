@@ -45,6 +45,20 @@ class ModulService {
     return _moduls.snapshots();
   }
 
+  /// Satu dokumen modul secara real-time.
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchModul(String id) {
+    return _moduls.doc(id).snapshots();
+  }
+
+  /// Daftar materi sebuah modul; metadata disertakan agar UI tahu data
+  /// berasal dari cache atau server.
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchMateri(String modulId) {
+    return _moduls
+        .doc(modulId)
+        .collection('materi')
+        .snapshots(includeMetadataChanges: true);
+  }
+
   // CREATE: menambahkan modul baru
   Future<void> tambahModul({
     required String title,

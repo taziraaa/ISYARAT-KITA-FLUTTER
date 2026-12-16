@@ -30,7 +30,7 @@ class LessonScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final modulRef = FirebaseFirestore.instance.collection('moduls').doc(id);
+    final modulService = ModulService();
 
     return UserScaffold(
       body: Column(
@@ -38,7 +38,7 @@ class LessonScreen extends StatelessWidget {
           const UserBackHeader('Materi Pembelajaran'),
           Expanded(
             child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              stream: modulRef.snapshots(),
+              stream: modulService.watchModul(id),
               builder: (context, modulSnapshot) {
                 if (modulSnapshot.hasError) {
                   return const UserStateMessage(
@@ -73,9 +73,7 @@ class LessonScreen extends StatelessWidget {
                 final coverAsset = modulData['coverAsset']?.toString() ?? '';
 
                 return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: modulRef
-                      .collection('materi')
-                      .snapshots(includeMetadataChanges: true),
+                  stream: modulService.watchMateri(id),
                   builder: (context, materiSnapshot) {
                     if (materiSnapshot.hasError) {
                       return UserStateMessage(

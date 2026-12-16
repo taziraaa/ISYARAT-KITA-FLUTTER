@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../repositories/user_repository.dart';
 import '../../services/modul_service.dart';
 import '../../theme.dart';
 import '../../widgets.dart' show LogoLockup;
@@ -205,14 +205,12 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final users = UserRepository();
+    final user = users.currentUser;
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: user == null
           ? null
-          : FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .snapshots(),
+          : users.watchUser(user.uid),
       builder: (context, snap) {
         final raw = (snap.data?.data()?['name'] as String?)?.trim();
         final name = (raw == null || raw.isEmpty) ? 'Admin' : raw;

@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../repositories/user_repository.dart';
 import '../services/modul_service.dart';
 import '../user_ui/user_motion.dart';
 import '../user_ui/user_theme.dart';
@@ -15,7 +15,8 @@ class ModulesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final users = UserRepository();
+    final user = users.currentUser;
     if (user == null) {
       return const UserStateMessage(
         icon: Icons.lock_outline_rounded,
@@ -23,13 +24,8 @@ class ModulesScreen extends StatelessWidget {
       );
     }
 
-    final modulsStream =
-        FirebaseFirestore.instance.collection('moduls').snapshots();
-    final progressStream = FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .collection('progress')
-        .snapshots();
+    final modulsStream = ModulService().getModuls();
+    final progressStream = users.watchProgress(user.uid);
 
     return UserPageBody(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
