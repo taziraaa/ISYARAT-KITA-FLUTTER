@@ -8,6 +8,7 @@
 - Arsitektur: ARM64
 - Build mode: Profile
 - Tools: Flutter DevTools, ADB, Accessibility Scanner
+- Catatan: pengukuran pada dokumen ini dilakukan sebelum redesign antarmuka.
 
 ## 2. Perbaikan Kode (P4-32)
 
@@ -129,7 +130,7 @@ Seluruh automated test tetap lulus setelah perubahan kode. Jumlah temuan analyze
 - Accessibility Scanner tidak mencakup seluruh aspek aksesibilitas.
 - Duplikasi listener Firestore belum dihilangkan karena terdapat perbedaan cakupan data modul.
 - Lifecycle stream perlu diverifikasi melalui pengujian logout dan pergantian akun.
-- Fungsi lupa kata sandi belum diimplementasikan; perubahan hanya mencakup aksesibilitas tombol.
+- Pengukuran performance dan accessibility dilakukan pada antarmuka sebelum redesign, sehingga hasilnya belum mewakili tampilan terbaru.
 
 ## 10. Kesimpulan
 

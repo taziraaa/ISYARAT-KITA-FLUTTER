@@ -2,19 +2,22 @@
 
 ## 1. Automated Testing and Defect Resolution
 
-- 21 automated tests berhasil dijalankan.
-- 1 integration test berhasil dijalankan pada emulator.
-- Code coverage baseline sebesar 35,16%.
+- 26 automated tests (unit dan widget) berhasil dijalankan.
+- 1 integration test (navigasi tab) lulus pada perangkat Android, dijalankan dengan flutter test integration_test.
+- Code coverage baseline sebesar 35,16% (pengukuran Phase 4).
 - Regression testing dilakukan setelah perubahan kode.
-- Functional testing final dilaporkan berhasil.
+- Functional testing dilaporkan berhasil, skenario tercantum pada FUNCTIONAL_TESTING.md.
 
 ## 2. Code Quality and Refactoring
 
 - Pemisahan business logic kuis ke QuizService.
 - Peningkatan struktur kode dan testability.
 - Optimasi penggunaan stream Firestore.
-- Flutter Analyze sebelum dan sesudah optimasi menunjukkan 18 issues.
+- Flutter Analyze menunjukkan 18 issues pada pemeriksaan Phase 4.
 - Temuan analyzer sebelumnya berupa deprecated member use dan migrasi ditunda untuk menjaga stabilitas release.
+
+- Sebagian layar masih mengakses Firestore langsung dan belum dipisahkan ke lapisan ViewModel/Repository.
+- Terdapat kode lama yang tidak dipakai aplikasi (`screens/quiz.dart`, `AppState`, `AppBottomNav`).
 
 ## 3. Performance and Accessibility
 
@@ -26,14 +29,14 @@
 | Raster Time | 21,8 ms | 19,0 ms |
 | Accessibility Findings | 7 | 0 |
 
-Perbandingan performance menggunakan frame sampel. Hasil accessibility setelah perbaikan berdasarkan laporan penguji.
+Pengukuran dilakukan sebelum redesign antarmuka. Perbandingan performance menggunakan frame sampel. Hasil accessibility setelah perbaikan berdasarkan laporan penguji.
 
 Memory profiling, CPU profiling, dan startup time telah dilakukan dengan keterbatasan pengukuran yang dijelaskan pada dokumentasi PERFORMANCE_ACCESSIBILITY.md.
 
 ## 4. Security Review
 
-- Review Firestore Security Rules.
-- Enam skenario authorization berhasil sesuai expected result.
+- Review Firestore Security Rules, kini disimpan pada `firestore.rules` di repository.
+- Enam skenario authorization berhasil sesuai expected result, dan skenario tambahan untuk rules terbaru tercantum pada SECURITY.md.
 - Pemeriksaan terbatas terhadap hardcoded credential.
 - Konfigurasi allowBackup dan usesCleartextTraffic bernilai false pada source manifest.
 - Dependency review berhasil dilakukan.
@@ -42,9 +45,7 @@ Memory profiling, CPU profiling, dan startup time telah dilakukan dengan keterba
 
 ## 5. Release Build
 
-- Release APK: 64,3 MB.
-- Release AAB: 66,1 MB.
-- Kedua artifact berhasil dibangun.
+- Release APK dan AAB berhasil dibangun. Ukuran build terbaru: `[isi: ukuran APK dan AAB]`.
 - Release signing telah diverifikasi pada build sebelumnya.
 - Bukti verifikasi signature dan manifest build final perlu dilampirkan.
 - Functional testing final dilaporkan berhasil.
@@ -61,8 +62,8 @@ Memory profiling, CPU profiling, dan startup time telah dilakukan dengan keterba
 
 ## 7. Kesimpulan
 
-Phase 4 mencakup automated testing, defect resolution, refactoring, performance profiling, accessibility improvement, security review, dan release preparation.
+Pekerjaan mencakup automated testing, defect resolution, performance profiling, accessibility improvement, security review, penambahan fitur (lupa kata sandi, edit nama, dukungan offline, kamus tersinkron), redesign antarmuka, dan release preparation.
 
 Seluruh aktivitas utama telah dilakukan. Keterbatasan pengujian dan risiko yang masih ditemukan dicatat secara transparan sebagai bahan pengembangan berikutnya.
 
-Aplikasi disiapkan untuk demonstrasi dan pengumpulan Phase 4 setelah kelengkapan bukti release final dipastikan.
+Aplikasi disiapkan untuk demonstrasi dan pengumpulan proyek setelah kelengkapan bukti release final dipastikan.

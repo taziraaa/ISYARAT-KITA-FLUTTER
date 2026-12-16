@@ -6,14 +6,14 @@ Melakukan pemeriksaan keamanan aplikasi IsyaratKita berdasarkan pendekatan OWASP
 
 ## 2. Firestore Security Rules
 
-Firestore Security Rules menerapkan pembatasan akses berdasarkan autentikasi, kepemilikan data, dan role pengguna.
+Firestore Security Rules disimpan pada file `firestore.rules` di repository dan dihubungkan melalui `firebase.json`. Aturan menerapkan pembatasan akses berdasarkan autentikasi, kepemilikan data, dan role pengguna.
 
-- Pengguna wajib login untuk mengakses modul pembelajaran.
+- Pengguna wajib login untuk mengakses modul pembelajaran dan kamus.
 - Pengguna hanya dapat membaca profil miliknya sendiri.
-- Pengguna tidak diperbolehkan membaca profil pengguna lain.
-- Pembuatan profil dibatasi berdasarkan UID dan role user.
-- Pengelolaan modul, materi, dan soal dibatasi untuk admin.
-- Data progress dibatasi berdasarkan kepemilikan pengguna dan validasi field.
+- Pembuatan profil dibatasi berdasarkan UID, role `user`, kesesuaian email dengan akun, dan daftar field yang diizinkan.
+- Pengguna hanya dapat mengubah field `name` pada profilnya (1 sampai 100 karakter). Role tidak dapat diubah oleh pengguna.
+- Data progress hanya dapat diakses pemiliknya. Field dibatasi, `lastScore` bilangan bulat 0 sampai 100, `totalQuestions` 1 sampai 100, dan `lastAttemptAt` harus waktu server.
+- Pengelolaan modul, materi, soal, dan kamus dibatasi untuk admin. Field modul divalidasi dan `createdAt` tidak dapat diubah.
 
 ## 3. Authorization Testing
 
@@ -26,9 +26,21 @@ Firestore Security Rules menerapkan pembatasan akses berdasarkan autentikasi, ke
 | P4-38a | User membaca profil sendiri | Allowed | Allowed | PASS |
 | P4-38b | User membaca profil pengguna lain | Denied | Denied | PASS |
 
-Pengujian dilakukan menggunakan Firebase Rules Playground. Seluruh enam skenario yang tercantum berhasil sesuai expected result.
+Skenario tambahan untuk rules terbaru:
 
-Pengujian merupakan simulasi authorization dan tidak mengubah data Firestore.
+| ID | Skenario | Expected | Actual | Status |
+|---|---|---|---|---|
+| P5-01 | User membuat profil dengan role `admin` | Denied | `[isi]` | `[isi]` |
+| P5-02 | User mengubah role profilnya sendiri | Denied | `[isi]` | `[isi]` |
+| P5-03 | User mengubah nama profilnya sendiri | Allowed | `[isi]` | `[isi]` |
+| P5-04 | User mengubah nama profil pengguna lain | Denied | `[isi]` | `[isi]` |
+| P5-05 | User menulis modul | Denied | `[isi]` | `[isi]` |
+| P5-06 | Admin menyimpan modul dengan `published`, `order`, `coverAsset` | Allowed | `[isi]` | `[isi]` |
+| P5-07 | User menyimpan nilai kuis lebih dari 100 | Denied | `[isi]` | `[isi]` |
+| P5-08 | User menulis dokumen kamus | Denied | `[isi]` | `[isi]` |
+| P5-09 | Admin menulis dokumen kamus dengan gambar di bawah batas ukuran | Allowed | `[isi]` | `[isi]` |
+
+Pengujian dilakukan menggunakan Firebase Rules Playground. Pengujian merupakan simulasi authorization dan tidak mengubah data Firestore.
 
 ## 4. Credential Review
 
@@ -75,12 +87,12 @@ Tidak adanya peringatan security advisory bukan jaminan bahwa seluruh dependency
 | Area | Pemeriksaan | Status |
 |---|---|---|
 | MASVS-STORAGE | Backup protection | Configured |
-| MASVS-AUTH | Firebase Authentication | Implemented |
+| MASVS-AUTH | Firebase Authentication, reset kata sandi, aturan kata sandi | Implemented |
 | MASVS-AUTH | Role-based authorization | Tested |
 | MASVS-AUTH | Cross-user access protection | Tested |
 | MASVS-NETWORK | Cleartext traffic protection | Configured |
 | MASVS-PLATFORM | Android permission review | Reviewed |
-| MASVS-CODE | Automated regression testing | 21 tests passed |
+| MASVS-CODE | Automated regression testing | 26 tests passed |
 | MASVS-CODE | Dependency review | Reviewed |
 | MASVS-PRIVACY | User data access restriction | Tested |
 | MASVS-RESILIENCE | APK dan AAB signing | Verified pada build sebelumnya |
@@ -104,6 +116,7 @@ Verifikasi ulang diperlukan setelah final release build.
 - Skor kuis yang dihitung pada sisi client masih berpotensi dimanipulasi.
 - Jawaban kuis berpotensi dapat dibaca oleh client apabila disimpan dalam dokumen soal yang dapat diakses pengguna.
 - Validasi field materi dan soal masih dapat diperketat.
+- Verifikasi email belum diterapkan.
 - Pemeriksaan hardcoded credential masih terbatas pada pola pencarian tertentu.
 - Dependency belum diperbarui ke seluruh versi terbaru.
 - Pengujian keamanan jaringan secara runtime belum dilakukan.
