@@ -2,47 +2,61 @@
 
 ## 1. Tujuan
 
-Memastikan fitur utama aplikasi IsyaratKita dapat berjalan sesuai kebutuhan fungsional setelah perbaikan kode, performance, accessibility, dan security.
+Memastikan fitur utama aplikasi IsyaratKita berjalan sesuai kebutuhan fungsional setelah refactor ke arsitektur View-ViewModel-Repository.
 
 ## 2. Lingkungan Pengujian
 
-- Perangkat: `[isi: tipe HP]`
-- Sistem operasi: `[isi: versi Android]`
-- Build mode: `[isi: debug/release]`
-- Metode: Manual Black Box Testing
+- Perangkat: Samsung SM A525F
+- Sistem operasi: Android 14 (API 34)
+- Build mode: debug (`flutter run`)
+- Tanggal: 17 Desember 2026
+- Metode: Manual Black Box Testing, dengan akun uji user dan admin
 - Backend: Firebase Authentication dan Cloud Firestore
 
 ## 3. Hasil Pengujian
 
-Setiap skenario mengacu pada acceptance criteria pada Dokumen Desain.
+File bukti berada di `docs/phase4/bukti/`.
 
-| ID | Skenario | Acceptance criteria | Hasil |
-|---|---|---|---|
-| US-01 | Daftar akun baru | Sandi minimal 6 karakter berisi huruf dan angka, konfirmasi harus sama, email kembar ditolak | `[isi]` |
-| US-02 | Login dan logout | Data benar masuk ke Beranda, data salah menampilkan pesan | `[isi]` |
-| US-02a | Login tanpa internet | Muncul pesan tidak ada koneksi, bukan pesan kata sandi salah | `[isi]` |
-| US-03 | Lupa kata sandi | Email valid menerima tautan reset bila terdaftar | `[isi]` |
-| US-04 | Ubah nama | Nama 1 sampai 100 karakter tersimpan dan tampil | `[isi]` |
-| US-05 | Membuka modul dan materi | Hanya modul terbit yang tampil, berurutan, berisi materi | `[isi]` |
-| US-05a | Progres belajar | Jumlah modul tidak menghitung modul draft | `[isi]` |
-| US-06 | Mengerjakan kuis | Jawaban wajib dipilih, nilai 0 sampai 100 tersimpan | `[isi]` |
-| US-06a | Kuis saat offline | Hasil tampil sekitar 3 detik dengan pesan koneksi, nilai tersimpan saat online | Lulus |
-| US-07 | Kamus | Huruf dan kata dapat dicari | `[isi]` |
-| US-07a | Kamus dan modul offline | Isi yang pernah dimuat tetap tampil saat mode pesawat | Lulus |
-| US-07b | Modul belum pernah dibuka saat offline | Muncul pesan materi atau soal belum tersedia | Lulus |
-| US-08 | Admin kelola modul | Tambah, ubah, hapus, publikasi berhasil, user biasa ditolak | `[isi]` |
-| US-09 | Admin kelola asset kamus | Gambar maksimal 300 KB tersimpan dan tampil di kamus | `[isi]` |
+### 3.1 Skenario user
 
-Selain pengujian manual, validasi pendaftaran dan penanganan timeout kuis juga diuji secara otomatis.
+| ID | Skenario | Hasil yang diharapkan | Hasil | Bukti |
+|---|---|---|---|---|
+| US-01 | Daftar akun baru | Sandi lemah ditolak, email kembar ditolak | LULUS | `FT-U01-register-validasi.png` |
+| US-02 | Login lalu logout | Masuk ke Beranda, logout kembali ke layar login | LULUS | `FT-U02-login-beranda.png` |
+| US-02a | Login saat mode pesawat | Muncul pesan koneksi, bukan "sandi salah" | LULUS | `FT-U03-login-offline.png` |
+| US-03 | Lupa kata sandi | Muncul konfirmasi pengiriman tautan | LULUS | `FT-U04-lupa-sandi.png` |
+| US-04 | Ubah nama di Profil | Nama baru tersimpan dan tampil | LULUS | `FT-U08-profil-nama.png` |
+| US-05 | Daftar modul dan materi | Hanya modul terbit yang tampil, materi dapat dibuka | LULUS | `FT-U05-modul-list.png` |
+| US-06 | Mengerjakan kuis | Hasil tampil dan nilai tersimpan | LULUS | `FT-U06-kuis-hasil.png` |
+| US-06a | Kuis saat offline | Hasil tampil sekitar 3 detik dengan pesan koneksi, nilai tersimpan saat online kembali | LULUS | `FT-U07-kuis-offline.png` |
+| US-07 | Kamus | Kata dapat dicari, detail huruf J/R/Y menampilkan video | LULUS | `FT-U09-kamus-detail.png` |
+| US-07a | Kamus dan modul saat mode pesawat | Isi yang pernah dimuat tetap tampil | LULUS | `FT-U10-kamus-offline.png` |
+
+### 3.2 Skenario admin
+
+| ID | Skenario | Hasil yang diharapkan | Hasil | Bukti |
+|---|---|---|---|---|
+| AD-01 | Dashboard | Jumlah modul, materi, dan soal tampil | LULUS | `FT-A01-dashboard.png` |
+| AD-02 | Kelola modul | Tambah, ubah, publish/unpublish, dan hapus berhasil | LULUS | `FT-A02-modul-publish.png` |
+| AD-03 | Edit materi dan soal | Soal yang belum lengkap ditolak, yang lengkap tersimpan | LULUS | `FT-A03-soal-validasi.png` |
+| AD-04 | Aset kamus | Aset dapat ditambah dan dihapus | LULUS | `FT-A04-aset-kamus.png` |
+| AD-05 | Halaman Akun | Nama dan email admin tampil (termasuk verifikasi D-01) | LULUS | `FT-A05-akun.png` |
+| AD-06 | Logout | Kembali ke layar login | LULUS | `FT-A06-logout.png` |
+
+### 3.3 Skenario negatif
+
+| ID | Skenario | Hasil yang diharapkan | Hasil | Bukti |
+|---|---|---|---|---|
+| NG-01 | Input kosong | Muncul pesan validasi | LULUS | `FT-N01-input-kosong.png` |
+| NG-02 | Sandi salah | Muncul pesan sandi salah | LULUS | `FT-N02-sandi-salah.png` |
+| NG-03 | Koneksi diputus sebelum nilai kuis disimpan | Muncul pesan koneksi, aplikasi tidak crash atau loading terus | LULUS | `FT-N03-koneksi-putus.png` |
 
 ## 4. Known Limitations
 
-- Hasil skenario negatif dan edge case belum dirinci dalam dokumentasi ini.
-- Pengujian offline tidak disertai tangkapan layar.
-- Pengujian perangkat fisik terbatas pada perangkat yang tercantum pada bagian Lingkungan Pengujian.
+- Pengujian dilakukan pada satu perangkat fisik dengan build debug.
+- Gambar dari galeri otomatis dikecilkan (maksimal 1000x1000 px, kualitas 75%) dan ditolak bila hasilnya masih di atas 300 KB. Jalur penolakan gambar di atas 300 KB tidak diuji secara manual.
+- Penolakan akses admin untuk akun user biasa diuji terpisah pada security review (Phase 4 Langkah 5).
 
 ## 5. Kesimpulan
 
-Functional testing dilakukan sebagai tahap pengujian terakhir setelah perbaikan, penambahan fitur, dan redesign antarmuka.
-
-Seluruh skenario yang dijalankan dilaporkan berhasil. Aplikasi dapat digunakan untuk mendemonstrasikan alur utama pembelajaran sesuai cakupan fitur yang tersedia.
+Seluruh 19 skenario (10 user, 6 admin, 3 negatif) lulus pada perangkat uji. Tidak ditemukan defect baru selama functional testing.
