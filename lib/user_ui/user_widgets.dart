@@ -173,8 +173,8 @@ class UserBackHeader extends StatelessWidget {
                       borderRadius: BorderRadius.circular(UserRadius.button),
                       onTap: () => Navigator.of(context).maybePop(),
                       child: const SizedBox(
-                        width: 44,
-                        height: 44,
+                        width: 48,
+                        height: 48,
                         child: Icon(
                           Icons.arrow_back_rounded,
                           size: 22,
@@ -933,8 +933,8 @@ class _NavButton extends StatelessWidget {
         child: AnimatedContainer(
           duration: duration,
           curve: Curves.easeOutCubic,
-          height: 46,
-          constraints: const BoxConstraints(minWidth: 46),
+          height: 48,
+          constraints: const BoxConstraints(minWidth: 48),
           padding: EdgeInsets.symmetric(horizontal: selected ? 16 : 12),
           decoration: BoxDecoration(
             color: selected ? Colors.white : Colors.transparent,

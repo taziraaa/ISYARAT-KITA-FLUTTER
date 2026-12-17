@@ -26,7 +26,7 @@ class UserColors {
   static const body = Color(0xFF596D72);
 
   /// Hint / placeholder: teks utama pada opasitas ~58% di atas putih.
-  static const muted = Color(0xFF74868A);
+  static const muted = Color(0xFF65777B);
 
   /// Hanya untuk status error (validasi, tombol keluar).
   static const error = Color(0xFFB93838);

@@ -1,141 +1,70 @@
-# Performance & Accessibility Report — Phase 4
+# Performance dan Accessibility — Phase 4
 
 ## 1. Lingkungan Pengujian
 
-- Aplikasi: IsyaratKita
-- Perangkat: Samsung Galaxy A52 (SM-A525F)
-- Sistem operasi: Android 14 (API 34)
-- Arsitektur: ARM64
-- Build mode: Profile
-- Tools: Flutter DevTools, ADB, Accessibility Scanner
-- Catatan: pengukuran pada dokumen ini dilakukan sebelum redesign antarmuka.
+- Perangkat: Samsung SM A525F, Android 14 (API 34)
+- Tanggal: 17 Desember 2026
+- Flutter 3.47.5 (stable), Dart 3.13.4, renderer Impeller
+- Alat: Flutter DevTools (build profile), TalkBack, Accessibility Scanner (Google)
+- File bukti berada di `docs/phase4/bukti/`
 
-## 2. Perbaikan Kode (P4-32)
+## 2. Performance
 
-### Accessibility
+### 2.1 Frame rendering
 
-- Meningkatkan kontras hint pada kolom email dan kata sandi dengan mengganti AppColors.muted menjadi AppColors.body.
-- Mengganti GestureDetector menjadi TextButton pada tombol lupa kata sandi dengan target sentuh minimal 48 dp.
-- Menggunakan IconButton pada avatar profil dengan target sentuh minimal 48 dp dan tooltip.
-- Menggunakan TextButton pada tombol Lihat semua dengan target sentuh minimal 48 dp.
-- Mengevaluasi ukuran kartu modul dan melakukan pemindaian ulang ketika kartu terlihat sepenuhnya.
+Alur yang sama direkam tiga kali: Kamus (huruf A, B, D, Q, J, R, Y), membuka satu modul, lalu mengerjakan kuis sampai nilai tampil.
 
-### Performance
-
-- Menggunakan kembali instance stream Firestore pada HomeScreen.
-- Menggunakan kembali instance stream Firestore pada FirebaseProgressCard.
-- Menggunakan satu instance RegExp untuk proses sorting modul.
-- Mengurangi potensi pembuatan ulang stream dan objek yang tidak diperlukan.
-
-### File yang Diubah
-
-- lib/screens/login.dart
-- lib/widgets.dart
-- lib/screens/home.dart
-- lib/components/firebase_progress_card.dart
-
-## 3. Performance Retesting (P4-33)
-
-| Parameter | Before | After | Perubahan |
+| Rekaman | FPS rata-rata | UI pada frame jank yang diperiksa | Raster pada frame jank yang diperiksa |
 |---|---:|---:|---:|
-| Average FPS | 60 FPS | 60 FPS | Stabil |
-| Build Time | 0,5 ms | 0,2 ms | -60% |
-| Paint Time | 1,0 ms | 0,3 ms | -70% |
-| Raster Time | 21,8 ms | 19,0 ms | -12,84% |
+| 1 | 60 | 2,7 ms | 17,5 ms |
+| 2 | 59 | 2,0 ms | 18,1 ms |
+| 3 | 60 | 8,3 ms | 22,7 ms |
 
-Waktu rendering pada frame sampel mengalami penurunan. Namun, Raster Jank masih ditemukan karena raster time melebihi frame budget 16,67 ms pada 60 Hz.
+Bukti: `P4-12-timeline.png` (rekaman 1).
 
-Perbandingan frame sampel belum membuktikan peningkatan performance secara keseluruhan maupun hubungan sebab-akibat langsung dengan optimasi kode.
+FPS rata-rata stabil di 59-60. Frame jank masih muncul sesekali. Pada ketiga frame yang diperiksa, waktu raster melewati batas 16,7 ms (60 FPS) sementara waktu UI berada di bawahnya, sehingga bebannya ada di sisi raster. Dugaan penyebab adalah gambar isyarat berukuran besar (PNG hingga sekitar 560 KB); dugaan ini belum diverifikasi dan tidak ada optimasi performa yang dilakukan pada tahap ini.
 
-## 4. Memory Profiling
+### 2.2 Memori
 
-| Kondisi | Before | After |
+| Metrik | Awal (Beranda) | Akhir (setelah rekaman 1) |
 |---|---:|---:|
-| Dart Heap awal | 16,6 MB | 16,8 MB |
-| Setelah navigasi | 17,1 MB | 16,8 MB |
-| Setelah Garbage Collection | 15,1 MB | 16,8 MB |
+| Dart Heap | 12,2 MB | 15,8 MB |
+| Garis oranye pada grafik DevTools (perkiraan visual) | sekitar 225 MB | sekitar 410 MB |
 
-Pengukuran setelah perbaikan menunjukkan nilai yang sama pada ketiga kondisi. Terdapat kemungkinan tabel Profile Memory belum diperbarui.
+Bukti: `P4-13-memory-awal.png`, `P4-13-memory-akhir.png`. Pengukuran ini hanya dua titik dalam satu sesi, sehingga tidak dapat dipakai untuk menyimpulkan ada atau tidaknya memory leak.
 
-Hasil belum cukup untuk menyimpulkan peningkatan efisiensi memori atau memastikan tidak adanya memory leak.
+## 3. Accessibility
 
-## 5. CPU Profiling
+### 3.1 TalkBack
 
-| Method (Self Time) | Before | After |
-|---|---:|---:|
-| _reportTaskEvent | 19,76% | 20,10% |
-| _scheduleFrame | 6,71% | 6,29% |
-| FlutterView._render | 6,71% | 6,86% |
-| _pushOffset | 3,16% | 3,74% |
-| _NativeEngineLayer._dispose | 1,54% | 1,99% |
+| Elemen | Yang diucapkan | Hasil | Bukti |
+|---|---|---|---|
+| Ikon mata di kolom kata sandi (Login) | "tampilkan" | LULUS | `P4-14-talkback-login.png` |
+| Pilihan jawaban kuis yang dipilih | "komunitas tuli, selected" | LULUS | `P4-14-talkback-kuis.png` |
 
-CPU Bottom Up dan Flame Chart berhasil direkam. Aktivitas rendering dan gesture masih terlihat dominan.
+### 3.2 Ukuran font besar
 
-Durasi sampling berbeda, yaitu 2,7 detik sebelum perbaikan dan 2,0 detik setelah perbaikan. Oleh karena itu, penurunan penggunaan CPU secara keseluruhan belum dapat disimpulkan.
+Hasil pemeriksaan Login, Beranda, Kamus, dan Kuis: menunggu laporan penguji. Bukti: `P4-15-font-*.png`.
 
-## 6. Startup Time
+### 3.3 Accessibility Scanner: sebelum dan sesudah perbaikan
 
-### Before
+Perbaikan yang dilakukan (commit `0efcf47`):
 
-- Percobaan 1: 1472 ms
-- Percobaan 2: 1398 ms
-- Percobaan 3: 1370 ms
-- Rata-rata TotalTime: 1413,33 ms
-- LaunchState: COLD
+1. Warna placeholder `#74868A` menjadi `#65777B` (kontras di atas putih 3,80 menjadi 4,69).
+2. Tinggi dan lebar minimum tombol navigasi bawah 46dp menjadi 48dp.
+3. Tombol kembali 44dp menjadi 48dp.
 
-### After
+| Layar | Saran sebelum | Saran sesudah | Bukti |
+|---|---:|---:|---|
+| Login | 2 | 0 | `P4-16-contrast-login.png`, `P4-16-contrast-login-sesudah.png` |
+| Beranda | 4 | 0 | `P4-16-contrast-beranda.png`, `P4-16-contrast-beranda-sesudah.png` |
+| Kamus | 18 | 13 | `P4-16-contrast-kamus.png`, `P4-16-contrast-kamus-sesudah.png` |
+| Kuis | 1 | 0 | `P4-16-contrast-kuis.png`, `P4-16-contrast-kuis-sesudah.png` |
+| Profil | 4 | 0 | `P4-16-contrast-profil.png`, `P4-16-contrast-profil-sesudah.png` |
+| **Total** | **29** | **13** | |
 
-- Percobaan 1: 3022 ms
-- Percobaan 2: 3025 ms
-- Percobaan 3: 3023 ms
-- Rata-rata WaitTime: 3023,33 ms
-- LaunchState: UNKNOWN
+## 4. Keterbatasan
 
-Hasil pengukuran setelah perbaikan tidak menampilkan TotalTime dan menggunakan LaunchState UNKNOWN. Oleh karena itu, hasil belum dapat dibandingkan secara langsung dengan baseline cold startup.
-
-## 7. Accessibility Retesting
-
-| Temuan | Before | After |
-|---|---|---|
-| Kontras email | 3,52:1 | Tidak ada saran |
-| Kontras kata sandi | 3,52:1 | Tidak ada saran |
-| Target sentuh lupa kata sandi | 20 dp | Tidak ada saran |
-| Target sentuh avatar profil | 44 dp | Tidak ada saran |
-| Target sentuh Lihat semua | 26 dp | Tidak ada saran |
-| Target sentuh kartu modul kiri | 14 dp | Tidak ada saran |
-| Target sentuh kartu modul kanan | 14 dp | Tidak ada saran |
-
-Berdasarkan hasil pemindaian ulang yang dilaporkan penguji, jumlah temuan Accessibility Scanner berkurang dari 7 menjadi 0 pada halaman yang diuji.
-
-Temuan kartu modul sebelumnya diduga disebabkan oleh posisi kartu yang terpotong pada batas layar.
-
-Hasil ini menunjukkan perbaikan aksesibilitas pada skenario yang diuji, tetapi tidak menjamin kepatuhan terhadap seluruh standar WCAG.
-
-## 8. Regression Testing
-
-| Pengujian | Before | After |
-|---|---|---|
-| Flutter Analyze | 18 issues | 18 issues |
-| Automated Test Passed | 21 | 21 |
-| Automated Test Failed | 0 | 0 |
-
-Seluruh automated test tetap lulus setelah perubahan kode. Jumlah temuan analyzer tidak bertambah, tetapi rincian temuan setelah perubahan belum diverifikasi ulang.
-
-## 9. Known Limitations
-
-- Raster Jank masih ditemukan pada beberapa frame.
-- Pengukuran memory setelah perbaikan memerlukan validasi tambahan.
-- Startup time setelah perbaikan belum dapat dibandingkan dengan baseline.
-- Pengukuran CPU menggunakan durasi sampling yang berbeda.
-- Accessibility Scanner tidak mencakup seluruh aspek aksesibilitas.
-- Duplikasi listener Firestore belum dihilangkan karena terdapat perbedaan cakupan data modul.
-- Lifecycle stream perlu diverifikasi melalui pengujian logout dan pergantian akun.
-- Pengukuran performance dan accessibility dilakukan pada antarmuka sebelum redesign, sehingga hasilnya belum mewakili tampilan terbaru.
-
-## 10. Kesimpulan
-
-Perbaikan Phase 4 difokuskan pada peningkatan aksesibilitas dan efisiensi penggunaan komponen aplikasi tanpa menambahkan fitur baru.
-
-Pemindaian ulang aksesibilitas dilaporkan tidak menghasilkan saran tambahan. Waktu rendering pada frame sampel menurun sebesar 12,84% dengan rata-rata FPS tetap stabil pada 60 FPS.
-
-Seluruh 21 automated test berhasil dijalankan setelah perubahan kode. Keterbatasan pengukuran performance dicatat sebagai bahan evaluasi dan pengembangan selanjutnya.
+- 13 saran target sentuh di Kamus belum diperbaiki: area input kolom cari (21dp) dan tombol huruf (47dp; baris yang terpotong oleh navigasi bawah terbaca 29dp).
+- Pengujian dilakukan pada satu perangkat.
+- Nilai frame diambil dari satu frame jank yang diperiksa per rekaman, bukan statistik seluruh frame.
