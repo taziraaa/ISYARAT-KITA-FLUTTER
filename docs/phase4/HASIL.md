@@ -54,13 +54,14 @@ Diukur 17 Desember 2026 pada Samsung SM A525F (Android 14). Rincian ada di `PERF
 
 ## 4. Security Review
 
-- Review Firestore Security Rules, kini disimpan pada `firestore.rules` di repository.
-- Enam skenario authorization berhasil sesuai expected result, dan skenario tambahan untuk rules terbaru tercantum pada SECURITY.md.
-- Pemeriksaan terbatas terhadap hardcoded credential.
-- Konfigurasi allowBackup dan usesCleartextTraffic bernilai false pada source manifest.
-- Dependency review berhasil dilakukan.
-- Tidak muncul peringatan security advisory pada output pemeriksaan.
-- Risiko dan keterbatasan keamanan didokumentasikan.
+Diperiksa 17 Desember 2026. Rincian ada di `SECURITY.md`.
+
+- Rules aktif di Firebase Console identik dengan `firestore.rules` di repository.
+- 12 skenario otorisasi di Rules Playground seluruhnya sesuai expected result.
+- Tidak ditemukan kata sandi pengguna atau secret server yang ditulis di kode. `apiKey` konfigurasi klien Firebase dicatat sebagai temuan risiko rendah.
+- `allowBackup` dan `usesCleartextTraffic` bernilai `false`.
+- `key.properties` dan keystore tidak terlacak Git.
+- Risiko yang diterima untuk RC1: nilai kuis dihitung di sisi klien.
 
 ## 5. Release Build
 
