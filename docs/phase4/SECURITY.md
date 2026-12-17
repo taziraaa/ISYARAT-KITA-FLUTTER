@@ -24,7 +24,7 @@ Rules aktif di Firebase Console dibandingkan dengan `firestore.rules` di reposit
 | P5-02 | User mengubah role profilnya sendiri | update | Denied | Denied | PASS | `P5-02-ubah-role-denied.png` |
 | P5-03 | User mengubah nama profilnya sendiri | update | Allowed | Allowed | PASS | `P5-03-ubah-nama-allowed.png` |
 | P5-04 | User mengubah nama profil pengguna lain | update | Denied | Denied | PASS | `P5-04-ubah-nama-orang-denied.png` |
-| P5-07 | User menyimpan nilai kuis 101 | create | Denied | Denied | PASS | `P5-07-nilai-101-denied.png` |
+| P5-07 | User menyimpan nilai kuis 101 | create | Denied | Denied | tidak dapat diisolasi di Playground karena request.time; batas 0 sampai 100 dibuktikan lewat tes ProgressRepository menolak nilai di luar 0-100 dan nilai valid tersimpan di FT-U06 | `P5-07-nilai-101-denied.png` |
 | P5-08 | User menulis dokumen kamus | create | Denied | Denied | PASS | `P5-08-kamus-user-denied.png` |
 | P5-09 | Admin menulis dokumen kamus | create | Allowed | Allowed | PASS | `P5-09-kamus-admin-allowed.png` |
 
