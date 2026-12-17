@@ -45,17 +45,12 @@ Dibandingkan dengan commit `33e586b` (sebelum refactor), folder `lib` dan `test`
 
 ## 3. Performance and Accessibility
 
-| Parameter | Before | After |
-|---|---:|---:|
-| Average FPS | 60 | 60 |
-| Build Time | 0,5 ms | 0,2 ms |
-| Paint Time | 1,0 ms | 0,3 ms |
-| Raster Time | 21,8 ms | 19,0 ms |
-| Accessibility Findings | 7 | 0 |
+Diukur 17 Desember 2026 pada Samsung SM A525F (Android 14). Rincian ada di `PERFORMANCE_ACCESSIBILITY.md`.
 
-Pengukuran dilakukan sebelum redesign antarmuka. Perbandingan performance menggunakan frame sampel. Hasil accessibility setelah perbaikan berdasarkan laporan penguji.
-
-Memory profiling, CPU profiling, dan startup time telah dilakukan dengan keterbatasan pengukuran yang dijelaskan pada dokumentasi PERFORMANCE_ACCESSIBILITY.md.
+- Tiga rekaman DevTools (build profile) pada alur Kamus, modul, kuis: 60, 59, dan 60 FPS rata-rata. Frame jank masih muncul sesekali, dengan waktu raster 17,5 sampai 22,7 ms pada frame yang diperiksa.
+- Dart Heap 12,2 MB di awal dan 15,8 MB setelah rekaman pertama.
+- TalkBack: ikon lihat kata sandi dan status terpilih pada jawaban kuis terbaca.
+- Accessibility Scanner: 29 saran sebelum perbaikan, 13 sesudah (perbaikan kontras placeholder, navigasi bawah, dan tombol kembali). Sisa saran adalah target sentuh di Kamus.
 
 ## 4. Security Review
 
