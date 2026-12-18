@@ -73,7 +73,7 @@ Build 17 Desember 2026, versi 1.0.0+3, target SDK 36.
 | `app-release.apk` | 65,3 MB | `5B08F80B...24359BBA` |
 | `app-release.aab` | 67,0 MB | `65010E6D...F6ADB` |
 
-- Hash lengkap ada di `RELEASE_NOTES.md` dan `bukti/hash-sha256.txt`.
+- Hash lengkap ada di `../../RELEASE_NOTES.md` dan `bukti/hash-sha256.txt`.
 - Tanda tangan: RSA 2048-bit. APK terverifikasi skema v2 (`apksigner verify`), AAB `jar verified`. Bukti `bukti/P4-25-signature.png`.
 - APK terpasang di perangkat Android (`bukti/P4-26-install.jpeg`) dan lolos smoke test: beranda, kuis, kamus dengan video, mode offline, dan admin (`bukti/P4-27-smoke-*.jpeg`).
 - Keystore dan `key.properties` tidak terlacak Git.
@@ -83,7 +83,7 @@ Build 17 Desember 2026, versi 1.0.0+3, target SDK 36.
 - `FUNCTIONAL_TESTING.md`
 - `PERFORMANCE_ACCESSIBILITY.md`
 - `SECURITY.md`
-- `RELEASE_NOTES.md`
+- `../../RELEASE_NOTES.md`
 
 ## 7. Kesimpulan
 
