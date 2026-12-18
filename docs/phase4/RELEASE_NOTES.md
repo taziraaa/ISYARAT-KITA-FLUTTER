@@ -2,97 +2,72 @@
 
 ## Release Information
 
-- Application: IsyaratKita
-- Release: Final Release Candidate
-- Version: `[isi: versi build terakhir]`
-- Target SDK: Android API 36
-- Release date: `[isi: tanggal build terakhir]`
+- Application: IsyaratKita (aplikasi pembelajaran BISINDO)
+- Release: Release Candidate 1 (RC1)
+- Version: 1.0.0+3
+- Package: `com.isyaratkita.isyarat_kita`
+- Target SDK: Android API 36 (compileSdk 36)
+- Build date: 17 Desember 2026
+- Framework: Flutter 3.47.5 (stable), Dart 3.13.4
 
-## Improvements
+## Artefak Release
 
-### Fitur dan Perbaikan Fungsional
+| Berkas | Ukuran | SHA-256 |
+|---|---:|---|
+| `app-release.apk` | 65,3 MB | `5B08F80B6F80022623B412C5647DB0493C67C3073AED49D4AEB8C77E24359BBA` |
+| `app-release.aab` | 67,0 MB | `65010E6D48F51725FA853572AB396362424E48190B704A55029FB51D606F6ADB` |
+
+Kunci penandatanganan: RSA 2048-bit (1 signer). Verifikasi `apksigner verify` pada APK: skema v2 `true`, skema v1 dan v3 `false`. Verifikasi `jarsigner -verify` pada AAB: `jar verified`. Bukti: `bukti/P4-25-signature.png`, `bukti/hash-sha256.txt`, `bukti/build-apk.txt`, `bukti/build-aab.txt`. Keystore dan `key.properties` tidak disimpan di repository.
+
+## Fitur
 
 | Area | Keterangan |
 |---|---|
-| Autentikasi | Lupa kata sandi dengan tautan reset ke email (pesan netral agar tidak membocorkan email terdaftar), konfirmasi kata sandi, aturan kata sandi minimal 6 karakter berisi huruf dan angka |
+| Autentikasi | Daftar dan login (Firebase Authentication), lupa kata sandi dengan tautan reset ke email (pesan netral agar tidak membocorkan email terdaftar), konfirmasi kata sandi, kata sandi minimal 6 karakter berisi huruf dan angka |
 | Profil | Edit nama pengguna |
-| Offline | Cache Firestore diaktifkan, hasil kuis tetap tampil dengan pesan koneksi bila penyimpanan nilai melebihi 3 detik, pesan khusus saat materi atau soal belum tersedia offline |
-| Progres | Progres belajar hanya menghitung modul yang sudah terbit |
-| Login | Pesan khusus saat tidak ada koneksi internet atau terlalu banyak percobaan |
-| Kamus | Asset kamus yang dikelola admin tersimpan di Firestore dan tersinkron ke pengguna |
-| Video | Video YouTube tertanam dan video aset bawaan |
-| Antarmuka | Redesign antarmuka pengguna dan admin dengan tema warna yang seragam, dashboard admin menampilkan peringatan hanya bila ada modul tanpa soal |
+| Modul dan kuis | Daftar modul terbit, materi, kuis, nilai tersimpan per pengguna. Progres hanya menghitung modul yang sudah terbit |
+| Kamus | Kamus BISINDO huruf A sampai Z dan kosakata, pencarian, video aset untuk huruf J, R, Y. Aset kamus yang dikelola admin tersimpan di Firestore dan tersinkron ke pengguna |
+| Offline | Cache Firestore aktif. Hasil kuis tetap tampil dengan pesan koneksi bila penyimpanan nilai melebihi 3 detik. Pesan khusus saat materi atau soal belum tersedia offline |
+| Admin | Dashboard, kelola modul (tambah, ubah, hapus, terbit/draft), materi dan soal dengan validasi, kelola aset kamus (maksimal 300 KB), halaman akun |
 | Keamanan | `firestore.rules` disimpan di repository dan dihubungkan melalui `firebase.json` |
 
-### Code Quality
+## Perbaikan pada Phase 4
 
-- Pemisahan pengambilan data kuis ke QuizService.
-- Peningkatan struktur kode dan testability.
-- Penggunaan kembali instance stream Firestore.
-- Pengurangan pembuatan objek RegExp secara berulang.
+### Arsitektur dan kualitas kode
+
+- Refactor ke arsitektur View, ViewModel, Repository (Provider): 11 model, 9 repository, 13 ViewModel.
+- Akses Firebase hanya di lapisan repository, `main.dart`, dan `migrasi_modul_service.dart`. UI, ViewModel, dan model tidak mengimpor Firebase.
+- Migrasi ke paket `material_ui`. Kode lama (`data.dart`, `screens/quiz.dart`, service lama) dihapus.
+- `flutter analyze`: No issues found.
+
+### Pengujian dan defect
+
+- 75 tes unit dan widget lulus. Code coverage 30,86% (1493 dari 4838 baris).
+- 5 skenario integration test lulus di Samsung SM A525F (Android 14): login, empat tab, alur kuis dan simpan nilai, edit nama, logout.
+- Functional testing manual 19 dari 19 skenario lulus (10 user, 6 admin, 3 negatif).
+- Defect yang ditangani: D-01 email admin kosong di halaman Akun, D-02 selector integration test salah sasaran, D-03 sisi admin belum punya tes otomatis. Rincian di `HASIL.md`.
 
 ### Accessibility
 
-- Peningkatan kontras hint pada input field.
-- Peningkatan target sentuh tombol.
-- Penambahan tooltip pada tombol profil.
-- Temuan Accessibility Scanner berkurang dari 7 menjadi 0 berdasarkan laporan penguji.
+- Accessibility Scanner: 29 saran menjadi 13 setelah perbaikan kontras placeholder (3,80 menjadi 4,69), tombol navigasi bawah 46dp menjadi 48dp, dan tombol kembali 44dp menjadi 48dp.
+- TalkBack membaca ikon lihat kata sandi dan status terpilih pada jawaban kuis.
 
 ### Performance
 
-- Average FPS tetap stabil pada 60 FPS.
-- Build time pada frame sampel berkurang dari 0,5 ms menjadi 0,2 ms.
-- Paint time pada frame sampel berkurang dari 1,0 ms menjadi 0,3 ms.
-- Raster time pada frame sampel berkurang dari 21,8 ms menjadi 19,0 ms.
+- Pengukuran DevTools (build profile) pada alur Kamus, modul, dan kuis: 59 sampai 60 FPS rata-rata dalam tiga rekaman. Frame jank sesekali muncul dengan waktu raster 17,5 sampai 22,7 ms pada frame yang diperiksa. Tidak ada optimasi performa pada rilis ini.
 
 ### Security
 
-- Firestore role-based authorization.
-- Pembatasan akses data berdasarkan UID.
-- Android backup protection.
-- Cleartext traffic protection.
-- Credential dan dependency review.
-- Release signing menggunakan RSA 2048-bit.
+- Rules aktif identik dengan `firestore.rules`. 12 skenario di Rules Playground dijalankan, rincian di `SECURITY.md`.
+- `allowBackup` dan `usesCleartextTraffic` bernilai `false`.
+- Tidak ada kata sandi atau secret server di kode. File signing tidak terlacak Git.
 
-## Testing Summary
+## Known Limitations
 
-- Automated testing: 26 tes unit dan widget lulus.
-- Integration testing: 1 test (navigasi tab) lulus pada perangkat Android, dijalankan dengan flutter test integration_test.
-- Code coverage baseline: 35,16% (pengukuran Phase 4).
-- Firestore authorization: 6 skenario PASS pada Phase 4, skenario untuk rules terbaru tercantum pada SECURITY.md.
-- Functional testing: skenario dan acceptance criteria tercantum pada FUNCTIONAL_TESTING.md.
-- Pengujian offline pada HP Android: materi, kuis, dan kamus tetap dapat dibuka setelah pernah dimuat, dan pesan koneksi tampil sesuai rancangan.
-- Accessibility retesting: tidak ada saran berdasarkan laporan penguji.
-
-## Release Artifacts
-
-| Artifact | Size | Build Status |
-|---|---|---|
-| app-release.apk | `[isi: ukuran build terbaru]` | `[isi]` |
-| app-release.aab | `[isi: ukuran build terbaru]` | `[isi]` |
-
-### APK Location
-
-build/app/outputs/flutter-apk/app-release.apk
-
-### AAB Location
-
-build/app/outputs/bundle/release/app-release.aab
-
-## Known Issues and Limitations
-
-- Flutter Analyze memiliki temuan penggunaan API deprecated (18 info pada pemeriksaan Phase 4). Migrasi ditunda untuk menjaga stabilitas.
-- Raster Jank masih ditemukan pada frame tertentu.
-- Perbandingan memory dan startup time belum tervalidasi sepenuhnya, dan pengukuran performance dilakukan sebelum redesign antarmuka.
-- Beberapa dependency belum menggunakan versi terbaru.
-- Pengujian perangkat fisik Android API 36 belum dilakukan.
-- Verifikasi email belum diterapkan.
-- Sebagian layar masih mengakses Firestore langsung (belum dipisahkan ke lapisan ViewModel/Repository).
-- Terdapat kode lama yang tidak dipakai aplikasi (`screens/quiz.dart`, `AppState`, `AppBottomNav`).
-- Bukti verifikasi signature, merged manifest, dan version code build final perlu dilampirkan.
-
-## Release Status
-
-APK dan AAB berhasil dibangun. Functional testing dilaporkan berhasil.
-
-Release Candidate disiapkan untuk demonstrasi dan pengumpulan proyek, dengan catatan keterbatasan dan verifikasi akhir sebagaimana tercantum dalam dokumentasi pengujian.
+- Nilai kuis dihitung di sisi klien, sehingga pengguna yang login dapat mengirim nilai ke progresnya sendiri tanpa mengerjakan kuis. Risiko diterima untuk RC1.
+- Layar admin diuji manual, belum ada tes otomatis. Integration test memakai Firestore dan auth palsu.
+- Code coverage 30,86%.
+- Pada ukuran font maksimum, sebagian teks terpotong (judul kartu modul di Beranda dan label "Kuis BISINDO" di header kuis). Tidak ada overflow.
+- 13 saran target sentuh di Kamus (kolom cari dan tombol huruf) belum diperbaiki.
+- Beberapa dependency tidak pada versi terbaru (versi mayor `google_fonts`, `package_info_plus`, `flutter_lints`). Upgrade ditunda.
+- Pengujian dilakukan pada perangkat terbatas. Aplikasi hanya Android.

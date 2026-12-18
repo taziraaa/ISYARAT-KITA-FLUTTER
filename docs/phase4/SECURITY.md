@@ -9,7 +9,7 @@
 
 ## 2. Security Rules aktif
 
-Rules aktif di Firebase Console dibandingkan dengan `firestore.rules` di repository: **identik**. Bukti: `P4-17-rules-aktif.png`.
+Rules aktif di Firebase Console dibandingkan dengan `firestore.rules` di repository: **identik**. Bukti: `P4-17-rules-aktif-A.png`, `P4-17-rules-aktif-B.png`.
 
 ## 3. Hasil Rules Playground
 
@@ -28,7 +28,7 @@ Rules aktif di Firebase Console dibandingkan dengan `firestore.rules` di reposit
 | P5-08 | User menulis dokumen kamus | create | Denied | Denied | PASS | `P5-08-kamus-user-denied.png` |
 | P5-09 | Admin menulis dokumen kamus | create | Allowed | Allowed | PASS | `P5-09-kamus-admin-allowed.png` |
 
-Catatan metode: P5-06 diuji dengan operasi `delete` (simulasi, tidak menghapus data) karena `create` modul mensyaratkan `createdAt == request.time`. Penyimpanan modul dengan field lengkap dibuktikan lewat functional testing AD-02 (`FT-A02-modul-publish.png`). Penyimpanan nilai kuis yang valid dibuktikan lewat US-06 (`FT-U06-kuis-hasil.png`).
+Catatan metode: P5-06 diuji dengan operasi `delete` (simulasi, tidak menghapus data) karena `create` modul mensyaratkan `createdAt == request.time`. Penyimpanan modul dengan field lengkap dibuktikan lewat functional testing AD-02 (`FT-A02-modul-publish.jpeg`). Penyimpanan nilai kuis yang valid dibuktikan lewat US-06 (`FT-U06-kuis-hasil.jpeg`).
 
 ## 4. Pemeriksaan kode dan konfigurasi
 
@@ -46,10 +46,9 @@ Catatan metode: P5-06 diuji dengan operasi `delete` (simulasi, tidak menghapus d
 |---|---|---|---|
 | `apiKey` Firebase ada di `firebase_options.dart` dan terlacak Git | Rendah. Ini pengenal klien, akses data dibatasi Auth dan Security Rules, tetapi key tanpa pembatasan dapat disalahgunakan untuk kuota | Disarankan membatasi API key di Google Cloud Console dan mempertimbangkan Firebase App Check | Dicatat |
 | Nilai kuis dihitung di sisi klien | Sedang. User yang login dapat mengirim nilai 0-100 ke progresnya sendiri tanpa mengerjakan kuis. Rules hanya memvalidasi pemilik, tipe, dan rentang | Perlu penilaian di sisi server (mis. Cloud Functions) bila nilai dipakai untuk keperluan resmi | Diterima untuk RC1 |
-| Dependency tidak pada versi terbaru | Rendah | Upgrade ditunda menjelang rilis, terutama versi mayor, dan dilakukan terpisah dengan pengujian ulang | Ditunda |
+| Dependency tidak pada versi terbaru | Rendah | UUpgrade tidak dilakukan pada RC1 agar bukti pengujian tetap berlaku | Diterima untuk RC1 |
 
 ## 6. Keterbatasan
 
 - Rules Playground adalah simulasi dan bukan penetration test.
 - Review terbatas pada area MASVS-lite di atas (otorisasi, kredensial, konfigurasi platform, dependency, file signing).
-- Verifikasi release signing dilakukan pada tahap release build (Langkah 6).
