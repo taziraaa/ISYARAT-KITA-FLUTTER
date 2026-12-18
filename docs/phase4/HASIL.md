@@ -6,7 +6,7 @@ Diukur pasca-refactor MVVM, 17 Desember 2026.
 
 | Pengujian | Hasil | Bukti |
 |---|---|---|
-| Unit dan widget test (`flutter test --coverage`) | 75 tes, semua lulus | `bukti/test.txt`, `bukti/P4-05-test-baru.png` |
+| Unit dan widget test (`flutter test --coverage`) | 75 tes, semua lulus | `bukti/test.txt`, `bukti/P4-05-test-baru-A.png`, `bukti/P4-05-test-baru-B.png` |
 | Code coverage (baris, dari `coverage/lcov.info`) | 30,86% (1493/4838 baris) | `bukti/P4-10-coverage.png` |
 | Integration test di Samsung SM A525F, Android 14 (API 34) | 5 skenario lulus: login, empat tab, alur inti (materi, kuis, simpan nilai), edit nama, logout | `bukti/integration.txt`, `bukti/P4-11-integration.png` |
 
@@ -32,7 +32,7 @@ Kode direfactor ke arsitektur View, ViewModel, Repository (Provider), termasuk m
 | `flutter analyze` | No issues found | `bukti/analyze.txt`, `bukti/P4-08-analyze-baru.png` |
 | Import `cloud_firestore`/`firebase_auth` di UI, ViewModel, dan model | 0 pelanggaran | `bukti/P4-07-layer-bersih.png` |
 | `FirebaseFirestore.instance`/`FirebaseAuth.instance` di luar `lib/repositories`, `lib/main.dart`, dan `lib/services/migrasi_modul_service.dart` | 0 | `bukti/P4-07-layer-bersih.png` |
-| Kode mati (`data.dart`, `screens/quiz.dart`, referensi `AppState`, `AppScope`, `AppBottomNav`) | File tidak ada, 0 referensi | `bukti/P4-31-kode-mati.png` |
+| Kode lama yang tidak terpakai (`data.dart`, `screens/quiz.dart`, `AppState`) | Sudah dihapus, 0 referensi tersisa | `bukti/P4-31-kode-mati.png` |
 
 ### Ringkasan refactor
 
@@ -50,6 +50,7 @@ Diukur 17 Desember 2026 pada Samsung SM A525F (Android 14). Rincian ada di `PERF
 - Tiga rekaman DevTools (build profile) pada alur Kamus, modul, kuis: 60, 59, dan 60 FPS rata-rata. Frame jank masih muncul sesekali, dengan waktu raster 17,5 sampai 22,7 ms pada frame yang diperiksa.
 - Dart Heap 12,2 MB di awal dan 15,8 MB setelah rekaman pertama.
 - TalkBack: ikon lihat kata sandi dan status terpilih pada jawaban kuis terbaca.
+- Font maksimum: tidak ada overflow, tetapi ada teks terpotong di Beranda dan header kuis (belum diperbaiki).
 - Accessibility Scanner: 29 saran sebelum perbaikan, 13 sesudah (perbaikan kontras placeholder, navigasi bawah, dan tombol kembali). Sisa saran adalah target sentuh di Kamus.
 
 ## 4. Security Review
@@ -57,7 +58,7 @@ Diukur 17 Desember 2026 pada Samsung SM A525F (Android 14). Rincian ada di `PERF
 Diperiksa 17 Desember 2026. Rincian ada di `SECURITY.md`.
 
 - Rules aktif di Firebase Console identik dengan `firestore.rules` di repository.
-- 12 skenario otorisasi di Rules Playground seluruhnya sesuai expected result.
+- 12 skenario otorisasi di Rules Playground: 11 sesuai expected result dan PASS. Skenario P5-07 (nilai 101) hasilnya Denied, tetapi penyebabnya tidak dapat diisolasi di Playground karena `request.time`, sehingga batas 0 sampai 100 dibuktikan lewat tes `ProgressRepository`.
 - Tidak ditemukan kata sandi pengguna atau secret server yang ditulis di kode. `apiKey` konfigurasi klien Firebase dicatat sebagai temuan risiko rendah.
 - `allowBackup` dan `usesCleartextTraffic` bernilai `false`.
 - `key.properties` dan keystore tidak terlacak Git.
@@ -65,25 +66,27 @@ Diperiksa 17 Desember 2026. Rincian ada di `SECURITY.md`.
 
 ## 5. Release Build
 
-- Release APK dan AAB berhasil dibangun. Ukuran build terbaru: `[isi: ukuran APK dan AAB]`.
-- Release signing telah diverifikasi pada build sebelumnya.
-- Bukti verifikasi signature dan manifest build final perlu dilampirkan.
-- Functional testing final dilaporkan berhasil.
+Build 17 Desember 2026, versi 1.0.0+3, target SDK 36.
+
+| Berkas | Ukuran | SHA-256 |
+|---|---:|---|
+| `app-release.apk` | 65,3 MB | `5B08F80B...24359BBA` |
+| `app-release.aab` | 67,0 MB | `65010E6D...F6ADB` |
+
+- Hash lengkap ada di `RELEASE_NOTES.md` dan `bukti/hash-sha256.txt`.
+- Tanda tangan: RSA 2048-bit. APK terverifikasi skema v2 (`apksigner verify`), AAB `jar verified`. Bukti `bukti/P4-25-signature.png`.
+- APK terpasang di perangkat Android (`bukti/P4-26-install.jpeg`) dan lolos smoke test: beranda, kuis, kamus dengan video, mode offline, dan admin (`bukti/P4-27-smoke-*.jpeg`).
+- Keystore dan `key.properties` tidak terlacak Git.
 
 ## 6. Supporting Documentation
 
-- PANDUAN.md
-- perubahan.diff
-- REVISI_FITUR.md
-- SECURITY.md
-- PERFORMANCE_ACCESSIBILITY.md
-- FUNCTIONAL_TESTING.md
-- RELEASE_NOTES.md
+- `FUNCTIONAL_TESTING.md`
+- `PERFORMANCE_ACCESSIBILITY.md`
+- `SECURITY.md`
+- `RELEASE_NOTES.md`
 
 ## 7. Kesimpulan
 
-Pekerjaan mencakup automated testing, defect resolution, performance profiling, accessibility improvement, security review, penambahan fitur (lupa kata sandi, edit nama, dukungan offline, kamus tersinkron), redesign antarmuka, dan release preparation.
+Phase 4 mencakup refactor ke arsitektur View-ViewModel-Repository, automated testing (75 tes unit dan widget serta 5 skenario integration test), functional testing manual (19 dari 19 lulus), pengukuran performance dan accessibility dengan perbaikan nyata pada kontras dan target sentuh, security review MASVS-lite, serta release build bertanda tangan (APK dan AAB, versi 1.0.0+3).
 
-Seluruh aktivitas utama telah dilakukan. Keterbatasan pengujian dan risiko yang masih ditemukan dicatat secara transparan sebagai bahan pengembangan berikutnya.
-
-Aplikasi disiapkan untuk demonstrasi dan pengumpulan proyek setelah kelengkapan bukti release final dipastikan.
+Keterbatasan yang tercatat: coverage 30,86% dan layar admin tanpa tes otomatis, penilaian kuis di sisi klien, teks terpotong pada font maksimum, 13 saran target sentuh di Kamus, serta pengujian pada perangkat terbatas. Hal-hal tersebut menjadi bahan pengembangan berikutnya.

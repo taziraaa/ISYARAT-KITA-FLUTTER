@@ -52,4 +52,4 @@ flutter run -d <ID_PERANGKAT>
 
 Build Android menggunakan AGP 9.3.1, Gradle 9.5.0, Kotlin Gradle Plugin 2.4.20, serta compileSdk/targetSdk 36. Build dan tes perlu dijalankan pada laptop pengembang karena Android SDK, Firebase, dan perangkat fisik berada di lingkungan tersebut.
 
-Detail perubahan dan checklist verifikasi terdapat di `docs/CHANGELOG_REVISI.md` dan `docs/PANDUAN_UJI_SETELAH_REVISI.md`.
+Hasil pengujian Phase 4 ada di `docs/phase4/HASIL.md`.

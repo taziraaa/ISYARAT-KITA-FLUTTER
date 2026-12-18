@@ -44,7 +44,7 @@ Bukti: `P4-13-memory-awal.png`, `P4-13-memory-akhir.png`. Pengukuran ini hanya d
 
 ### 3.2 Ukuran font besar
 
-Hasil pemeriksaan Login, Beranda, Kamus, dan Kuis: menunggu laporan penguji. Bukti: `P4-15-font-*.png`.
+Pada ukuran font maksimum, tidak ada overflow (tanpa garis kuning-hitam). Ditemukan teks terpotong di Beranda (judul kartu modul terpecah di tengah kata, deskripsi terpotong) dan label "Kuis BISINDO" di header kuis terpotong. Pemeriksaan hanya mencakup tampilan awal tiap layar. Bukti: `P4-15-font-login*.png`, `P4-15-font-beranda*.png`, `P4-15-font-kamus*.png`, `P4-15-font-kuis*.png`
 
 ### 3.3 Accessibility Scanner: sebelum dan sesudah perbaikan
 
